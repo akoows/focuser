@@ -1,0 +1,95 @@
+.pilot-ui .academy-tabs {
+  gap: var(--ui02-space-8);
+  padding: var(--ui02-space-8);
+  scroll-padding-inline: var(--ui02-space-8);
+}
+
+.pilot-ui .academy-tabs .academy-tab.active {
+  color: var(--ui02-on-accent);
+  background: var(--ui02-accent);
+}
+
+.pilot-ui .academy-tabs .academy-tab-highlight {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pilot-ui .academy-set-table {
+  gap: var(--ui02-space-8);
+}
+
+.pilot-ui .academy-set-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui02-space-8);
+}
+
+.pilot-ui .academy-set-row:not(.academy-set-header) {
+  border-top: 1px solid var(--ui02-border);
+  padding-block: var(--ui02-space-8);
+}
+
+.pilot-ui .academy-set-field {
+  color: var(--ui02-text-muted);
+  font-size: 0.75rem;
+}
+
+.pilot-ui .academy-set-row :is(.academy-set-complete, .academy-set-done) {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.pilot-ui .academy-set-number {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.pilot-ui .academy-set-row .pilot-number .number-input-field {
+  padding-inline: var(--ui02-space-4);
+}
+
+.pilot-ui :is(.academy-inline-fields, .academy-session-actions, .academy-timer-controls, .academy-empty-actions) {
+  gap: var(--ui02-space-8);
+}
+
+@media (width < 768px) {
+  .pilot-ui .academy-set-header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+  }
+
+  .pilot-ui .academy-inline-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width >= 768px) {
+  .pilot-ui .academy-set-row {
+    grid-template-columns: 44px repeat(2, minmax(148px, 1fr)) 60px;
+    padding-inline: 0;
+  }
+
+  .pilot-ui .academy-set-row :is(.academy-set-number, .academy-set-complete, .academy-set-done) {
+    grid-column: auto;
+    justify-self: center;
+  }
+
+  .pilot-ui .academy-set-field > span {
+    display: none;
+  }
+}
+
+.pilot-ui .academy-plan-exercise-row {
+  grid-template-columns: minmax(0, 1fr) repeat(3, minmax(148px, 1fr)) auto;
+  gap: var(--ui02-space-8);
+}
+
+@media (width < 768px) {
+  .pilot-ui .academy-plan-exercise-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

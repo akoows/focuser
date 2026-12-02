@@ -15,7 +15,7 @@ test('reading page keeps its initial loading state and still refreshes on later 
 
 test('profile book loading stays scoped to the account and ignores stale responses', () => {
   const effectStart = profileSource.indexOf('const requestId = ++profileBooksRequestIdRef.current;');
-  const effectEnd = profileSource.indexOf('}, [user?.id]);', effectStart);
+  const effectEnd = profileSource.indexOf('}, [user?.id, profileSource]);', effectStart);
   assert.ok(effectStart >= 0 && effectEnd > effectStart, 'profile effect remains keyed to the user id');
   const profileBooksEffect = profileSource.slice(effectStart, effectEnd);
   assert.match(profileBooksEffect, /if \(!active \|\| requestId !== profileBooksRequestIdRef\.current\) return/);

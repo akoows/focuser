@@ -151,19 +151,6 @@ export const focuserApi = {
     logSession: (id, data) => request(`/reading/books/${encodeURIComponent(id)}/logs`, { method: 'POST', body: data }),
     removeBook: (id) => request(`/reading/books/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   },
-  diary: {
-    today: () => request('/diary/today'),
-    saveToday: (data) => request('/diary/today', { method: 'PUT', body: data }),
-    list: (params = {}) => {
-      const query = new URLSearchParams(params).toString();
-      return request(`/diary${query ? `?${query}` : ''}`);
-    },
-    calendar: (params = {}) => {
-      const query = new URLSearchParams(params).toString();
-      return request(`/diary/calendar${query ? `?${query}` : ''}`);
-    },
-    entry: (date) => request(`/diary/${encodeURIComponent(date)}`),
-  },
   habits: {
     get: (id) => request(`/habits/${encodeURIComponent(id)}`),
     reorder: (orderedIds) => request('/habits/reorder', { method: 'PATCH', body: { orderedIds } }),

@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react';
 
 export default function HabitList({ groups, openGroups, onToggleGroup, renderHabitCard }) {
   return (
-    <div className="habit-time-groups">
+    <div className="habit-time-groups" data-confirm-list>
       {groups.map((group) => {
         const isAlwaysOpen = group.value === 'ANYTIME';
         const isOpen = isAlwaysOpen || openGroups.has(group.value);

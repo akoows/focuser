@@ -3,7 +3,7 @@ import { focuserApi } from '../../services/focuserApi';
 import { Sparkles, RefreshCw } from 'lucide-react';
 import { transitionUI } from '../../utils/transitionUI';
 
-export default function AnalysisInsights({ period }) {
+export default function AnalysisInsights({ period, loadAnalysis = focuserApi.analyze }) {
   const [analysis, setAnalysis] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -14,7 +14,7 @@ export default function AnalysisInsights({ period }) {
     setBusy(true);
     setError('');
     try {
-      const result = await focuserApi.analyze(period);
+      const result = await loadAnalysis(period);
       if (active.current) transitionUI(() => setAnalysis(result));
     } catch (requestError) {
       if (active.current) setError(requestError.code === 'AI_NOT_CONFIGURED'

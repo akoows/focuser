@@ -1,8 +1,9 @@
+import InlineFeedback from '../../components/InlineFeedback';
 import { useState } from 'react';
 import { focuserApi } from '../../services/focuserApi';
 import { APP_ACCENT_PRESETS, getAppAccentColor, getAccentContrast, saveAppAccentColor, saveAppColorPresets } from './appThemeSettings';
 
-export default function AppearanceSettings({ user, onUserUpdated }) {
+export default function AppearanceSettings({ user, onUserUpdated, appearanceSource = focuserApi }) {
   const [color, setColor] = useState(() => getAppAccentColor(user?.appAccentColor ?? user?.accentColor));
   const [presets, setPresets] = useState(user?.appColorPresets ?? []);
   const [busy, setBusy] = useState(false);
@@ -17,8 +18,8 @@ export default function AppearanceSettings({ user, onUserUpdated }) {
     try {
       const nextPresets = mode === 'remove' ? presets.filter((preset) => preset.id !== presetId)
         : mode === 'preset' ? [...presets, { id: crypto.randomUUID(), name: color.toUpperCase(), color }] : presets;
-      const result = mode === 'apply' ? await saveAppAccentColor(focuserApi, color)
-        : await saveAppColorPresets(focuserApi, nextPresets);
+      const result = mode === 'apply' ? await saveAppAccentColor(appearanceSource, color)
+        : await saveAppColorPresets(appearanceSource, nextPresets);
       onUserUpdated(result.user);
       setPresets(result.user.appColorPresets ?? nextPresets);
       setMessage(mode === 'apply' ? 'Cor de destaque atualizada.' : 'Cores salvas atualizadas.');
@@ -54,7 +55,7 @@ export default function AppearanceSettings({ user, onUserUpdated }) {
       <button type="button" className="button button-secondary" disabled={busy} onClick={() => setColor(preset.color)}><i style={{ background: preset.color }} />{preset.name}</button>
       <button type="button" className="text-button" disabled={busy} aria-label={`Remover cor ${preset.name}`} onClick={() => save('remove', preset.id)}>Remover</button>
     </li>)}</ul> : <p className="muted-state">Salve suas cores favoritas para reutilizar.</p>}
-    {message ? <p role="status" className="success-text">{message}</p> : null}
-    {error ? <p role="alert" className="error-text">{error}</p> : null}
+    {message ? <InlineFeedback role="status" className="success-text">{message}</InlineFeedback> : null}
+    {error ? <InlineFeedback role="alert" className="error-text">{error}</InlineFeedback> : null}
   </section>;
 }

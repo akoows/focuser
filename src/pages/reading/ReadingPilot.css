@@ -1,0 +1,53 @@
+.pilot-ui .reading-pilot-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.pilot-ui .reading-book-content,
+.pilot-ui .reading-book-heading > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pilot-ui .reading-book-heading {
+  flex-wrap: wrap;
+}
+
+.pilot-ui .reading-book-card .goal-actions,
+.pilot-ui :is(.filter-row, .inline-row, .session-choice-buttons, .session-finish-actions) {
+  gap: var(--ui02-space-8);
+}
+
+.pilot-ui .reading-book-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui02-space-8) var(--ui02-space-16);
+}
+
+.pilot-ui .reading-feed-state {
+  flex-wrap: wrap;
+  gap: var(--ui02-space-12);
+}
+
+.pilot-ui .reading-feed-state > div {
+  flex: 1 1 180px;
+}
+
+.pilot-ui .reading-feed-state .pilot-button {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+@media (width < 768px) {
+  .pilot-ui .reading-book-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .pilot-ui :is(.goal-form-grid, .session-duration) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pilot-ui :is(.isbn-input-row, .reading-sound-options, .focus-controls-row) {
+  gap: var(--ui02-space-8);
+}

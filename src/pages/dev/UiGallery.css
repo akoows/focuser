@@ -1,0 +1,227 @@
+.ui-gallery {
+  max-width: 1440px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(8px, 2.8vw, 40px);
+}
+
+.ui-gallery .gallery-header {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ui-gallery h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+
+.ui-gallery .gallery-back,
+.ui-gallery .gallery-index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ui-gallery .gallery-toolbar,
+.ui-gallery .gallery-actions,
+.ui-gallery .gallery-index {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.ui-gallery .gallery-toolbar {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.ui-gallery .gallery-toolbar label {
+  display: grid;
+  gap: 4px;
+  color: var(--text);
+  font-size: .875rem;
+}
+
+.ui-gallery .gallery-toolbar .gallery-check {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+}
+
+.ui-gallery select {
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 8px;
+  border: 1px solid var(--ui02-border-control);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--card);
+}
+
+.ui-gallery :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.ui-gallery .gallery-frame {
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.ui-gallery iframe {
+  display: block;
+  max-width: none;
+  height: min(76vh, 900px);
+  border: 0;
+}
+
+.ui-gallery .gallery-samples {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.ui-gallery .gallery-index {
+  padding-block: 8px;
+}
+
+.ui-gallery .gallery-section {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  padding-block: 24px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.ui-gallery .gallery-section h2,
+.ui-gallery .gallery-section p {
+  margin: 0;
+}
+
+.ui-gallery .gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+}
+
+.ui-gallery .gallery-specimen {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.ui-gallery .gallery-specimen > span:first-child {
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+.ui-gallery .gallery-swatch {
+  height: 28px;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+}
+
+.ui-gallery .gallery-token-list {
+  display: grid;
+  grid-template-columns: minmax(0, 110px) minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.ui-gallery .gallery-token-list dd {
+  margin: 0;
+}
+
+.ui-gallery .gallery-long-list {
+  max-height: 220px;
+  overflow: auto;
+  padding: 12px;
+  margin: 0;
+  list-style: none;
+}
+
+.ui-gallery .pilot-field-group > input:not([type=checkbox]):not([type=radio]),
+.ui-gallery .pilot-field-group textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+}
+
+.ui-gallery [data-gallery-small] {
+  outline: 2px solid #ff6464 !important;
+  outline-offset: -2px !important;
+}
+
+html[data-gallery-reduce] *,
+html[data-gallery-reduce] *::before,
+html[data-gallery-reduce] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+@media (width < 390px) {
+  .ui-gallery .academy-set-row:not(.academy-set-header) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-gallery .academy-set-row :is(.academy-set-complete, .academy-set-done) {
+    grid-column: 1;
+  }
+}
+
+.ui-gallery .pilot-icon-button[aria-pressed="true"] {
+  color: var(--ui02-on-accent);
+  background: var(--ui02-accent);
+}
+
+.ui-gallery .gallery-navigation,
+.ui-gallery .gallery-shell {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.ui-gallery .gallery-navigation .public-header,
+.ui-gallery .gallery-shell .sidebar,
+.ui-gallery .gallery-shell .mobile-nav {
+  position: relative;
+  inset: auto;
+  transform: none;
+  max-height: none;
+}
+
+.ui-gallery .gallery-shell .sidebar {
+  min-height: 0;
+}
+
+.ui-gallery .gallery-celebration {
+  position: relative;
+  width: fit-content;
+}
+
+.ui-gallery #abas .academy-tabs {
+  view-transition-name: none;
+}
+
+.ui-gallery #notice-pilots > :last-child {
+  grid-column: 1 / -1;
+}

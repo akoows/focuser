@@ -1,3 +1,4 @@
+import InlineFeedback from '../components/InlineFeedback';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { User, X } from 'lucide-react';
@@ -7,7 +8,7 @@ import { APP_ACCENT_PRESETS } from './settings/appThemeSettings';
 
 const READING_BOOK_PAGE_SIZE = 50;
 
-export default function ProfilePage({ embedded = false, onClose, onProfileUpdated, user, setUser, updateAccentColor, ProfileImageCropper, ProfileBookPicker, PageHeader, AppLayout }) {
+export default function ProfilePage({ embedded = false, onClose, onProfileUpdated, user, setUser, updateAccentColor, ProfileImageCropper, ProfileBookPicker, PageHeader, AppLayout, profileSource = focuserApi, uploadFixture }) {
   const profileAccentColor = /^#[\da-f]{6}$/i.test(user?.accentColor || '') ? user.accentColor : '#ffffff';
   const [name, setName] = useState(user?.name || '');
   const [username, setUsername] = useState(user?.username || '');
@@ -42,7 +43,7 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
   useEffect(() => {
     const requestId = ++profileBooksRequestIdRef.current;
     let active = true;
-    focuserApi.reading.listBooks({ status: 'all', page: '1', limit: String(READING_BOOK_PAGE_SIZE) })
+    profileSource.reading.listBooks({ status: 'all', page: '1', limit: String(READING_BOOK_PAGE_SIZE) })
       .then((response) => {
         if (!active || requestId !== profileBooksRequestIdRef.current) return;
         setBooks(response.items);
@@ -58,7 +59,7 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
       active = false;
       if (profileBooksRequestIdRef.current === requestId) profileBooksRequestIdRef.current += 1;
     };
-  }, [user?.id]);
+  }, [user?.id, profileSource]);
 
   const loadMoreProfileBooks = async () => {
     if (isLoadingMoreProfileBooks || !booksPagination || booksPagination.page >= booksPagination.totalPages) return;
@@ -66,7 +67,7 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
     setIsLoadingMoreProfileBooks(true);
     setBooksError('');
     try {
-      const response = await focuserApi.reading.listBooks({
+      const response = await profileSource.reading.listBooks({
         status: 'all',
         page: String(booksPagination.page + 1),
         limit: String(READING_BOOK_PAGE_SIZE),
@@ -88,7 +89,7 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
     setMessage('');
     setError('');
     try {
-      const { user: updatedUser } = await focuserApi.updateProfile({
+      const { user: updatedUser } = await profileSource.updateProfile({
         name: name.trim(),
         username: username.trim() || null,
         bio: bio.trim() || null,
@@ -138,9 +139,15 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
     setImageError('');
     setUploading(true);
     try {
+      const field = type === 'banner' ? 'bannerUrl' : 'avatarUrl';
+      if (uploadFixture) {
+        setUser(await uploadFixture(croppedImage, field));
+        setImageMessage(type === 'banner' ? 'Banner atualizado.' : 'Foto de perfil atualizada.');
+        return;
+      }
       const signature = type === 'banner'
-        ? await focuserApi.bannerUploadSignature()
-        : await focuserApi.avatarUploadSignature();
+        ? await profileSource.bannerUploadSignature()
+        : await profileSource.avatarUploadSignature();
       const formData = new FormData();
       formData.append('file', croppedImage, type === 'banner' ? 'profile-banner.webp' : 'profile-avatar.webp');
       formData.append('api_key', signature.apiKey);
@@ -155,8 +162,7 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
       if (!response.ok || typeof result.secure_url !== 'string') {
         throw new Error(result.error?.message || 'Não foi possível enviar a imagem ao Cloudinary.');
       }
-      const field = type === 'banner' ? 'bannerUrl' : 'avatarUrl';
-      const { user: updatedUser } = await focuserApi.updateProfile({ [field]: result.secure_url });
+      const { user: updatedUser } = await profileSource.updateProfile({ [field]: result.secure_url });
       setUser(updatedUser);
       setImageMessage(type === 'banner' ? 'Banner atualizado.' : 'Foto de perfil atualizada.');
       onProfileUpdated?.(updatedUser.username);
@@ -220,8 +226,8 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => uploadProfileImage(event, 'banner')} disabled={isUploadingBanner} />
               </label>
             </div>
-            {bannerMessage ? <p className="success-text" role="status">{bannerMessage}</p> : null}
-            {bannerError ? <p className="error-text" role="alert">{bannerError}</p> : null}
+            {bannerMessage ? <InlineFeedback className="success-text" role="status">{bannerMessage}</InlineFeedback> : null}
+            {bannerError ? <InlineFeedback className="error-text" role="alert">{bannerError}</InlineFeedback> : null}
           </section>
           <section className="profile-media-card profile-avatar-card" aria-label="Foto do perfil">
             <div className="profile-avatar-preview">
@@ -237,8 +243,8 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => uploadProfileImage(event, 'avatar')} disabled={isUploadingAvatar} />
               </label>
             </div>
-            {avatarMessage ? <p className="success-text" role="status">{avatarMessage}</p> : null}
-            {avatarError ? <p className="error-text" role="alert">{avatarError}</p> : null}
+            {avatarMessage ? <InlineFeedback className="success-text" role="status">{avatarMessage}</InlineFeedback> : null}
+            {avatarError ? <InlineFeedback className="error-text" role="alert">{avatarError}</InlineFeedback> : null}
           </section>
         </div>
         <div className="profile-settings-section-heading profile-info-heading">
@@ -250,10 +256,48 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
           <label>
             <span>Nome de usuário</span>
             <div className="profile-username-input"><span aria-hidden="true">@</span><input value={username} onChange={(event) => setUsername(event.target.value.replace(/^@/, '').toLowerCase())} minLength="3" maxLength="30" pattern="[a-zA-Z0-9._]{3,30}" placeholder="seu.usuario" /></div>
-            <small className="muted-state">Seu identificador público; use letras, números, pontos ou sublinhados.</small>
           </label>
           <label className="profile-bio-field"><span>Bio</span><textarea value={bio} onChange={(event) => setBio(event.target.value)} maxLength="500" rows="4" placeholder="Conte um pouco sobre você." /><small className="muted-state profile-bio-count">{bio.length}/500 caracteres</small></label>
         </div>
+        <section className="card theme-settings" aria-labelledby="accent-color-heading">
+          <div className="profile-settings-section-heading">
+            <span className="eyebrow">aparência</span>
+            <h3 id="accent-color-heading">Cor do perfil público</h3>
+            <p className="muted-state">Escolha a cor exibida no seu perfil público. A cor do aplicativo é configurada em Aparência.</p>
+          </div>
+          <div className="accent-options" role="group" aria-label="Escolha a cor do perfil público">
+            {APP_ACCENT_PRESETS.map((color) => (
+              <button
+                type="button"
+                key={color.value}
+                className={`accent-option ${profileAccentColor === color.value ? 'selected' : ''}`}
+                style={{ '--swatch-color': color.value }}
+                aria-label={color.label}
+                aria-pressed={profileAccentColor === color.value}
+                disabled={isSavingTheme}
+                onClick={() => selectAccentColor(color.value)}
+              >
+                <span />
+                <small>{color.label}</small>
+              </button>
+            ))}
+          </div>
+          <label className="custom-accent-picker" htmlFor="custom-accent-color">
+            <span className="custom-accent-swatch" style={{ '--swatch-color': profileAccentColor }} aria-hidden="true" />
+            <span><strong>Cor personalizada</strong><small>{profileAccentColor.toUpperCase()}</small></span>
+            <input
+              id="custom-accent-color"
+              className="accent-color-input"
+              type="color"
+              value={profileAccentColor}
+              aria-label="Escolher cor de destaque personalizada"
+              disabled={isSavingTheme}
+              onChange={(event) => selectAccentColor(event.target.value)}
+            />
+          </label>
+          {isSavingTheme ? <p className="muted-state" role="status">Salvando preferência…</p> : null}
+          {themeError ? <InlineFeedback className="error-text" role="alert">{themeError}</InlineFeedback> : null}
+        </section>
         <div className="profile-settings-section-heading profile-books-heading">
           <span className="eyebrow">leituras</span>
           <h3>Livros no perfil</h3>
@@ -293,51 +337,12 @@ export default function ProfilePage({ embedded = false, onClose, onProfileUpdate
         {!booksError && books.length === 0 ? <p className="muted-state">Ainda não há livros cadastrados. <Link to="/app/leituras">Adicione livros na área de leituras.</Link></p> : null}
         <div className="profile-save-footer">
           <div>
-            {message ? <p className="success-text" role="status">{message}</p> : <small>As alterações ficam visíveis no seu perfil público.</small>}
-            {error ? <p className="error-text" role="alert">{error}</p> : null}
+            {message ? <InlineFeedback className="success-text" role="status">{message}</InlineFeedback> : <small>As alterações ficam visíveis no seu perfil público.</small>}
+            {error ? <InlineFeedback className="error-text" role="alert">{error}</InlineFeedback> : null}
           </div>
           <button type="submit" className="button button-primary" disabled={isSaving}>{isSaving ? 'Salvando…' : 'Salvar perfil'}</button>
         </div>
       </form>
-      <section className="card theme-settings" aria-labelledby="accent-color-heading">
-        <div className="profile-settings-section-heading">
-          <span className="eyebrow">aparência</span>
-          <h3 id="accent-color-heading">Cor do perfil público</h3>
-          <p className="muted-state">Escolha a cor exibida no seu perfil público. A cor do aplicativo é configurada em Aparência.</p>
-        </div>
-        <div className="accent-options" role="group" aria-label="Escolha a cor do perfil público">
-          {APP_ACCENT_PRESETS.map((color) => (
-            <button
-              type="button"
-              key={color.value}
-              className={`accent-option ${profileAccentColor === color.value ? 'selected' : ''}`}
-              style={{ '--swatch-color': color.value }}
-              aria-label={color.label}
-              aria-pressed={profileAccentColor === color.value}
-              disabled={isSavingTheme}
-              onClick={() => selectAccentColor(color.value)}
-            >
-              <span />
-              <small>{color.label}</small>
-            </button>
-          ))}
-        </div>
-        <label className="custom-accent-picker" htmlFor="custom-accent-color">
-          <span className="custom-accent-swatch" style={{ '--swatch-color': profileAccentColor }} aria-hidden="true" />
-          <span><strong>Cor personalizada</strong><small>{profileAccentColor.toUpperCase()}</small></span>
-          <input
-            id="custom-accent-color"
-            className="accent-color-input"
-            type="color"
-            value={profileAccentColor}
-            aria-label="Escolher cor de destaque personalizada"
-            disabled={isSavingTheme}
-            onChange={(event) => selectAccentColor(event.target.value)}
-          />
-        </label>
-        {isSavingTheme ? <p className="muted-state" role="status">Salvando preferência…</p> : null}
-        {themeError ? <p className="error-text" role="alert">{themeError}</p> : null}
-      </section>
       {cropRequest ? (
         <ProfileImageCropper
           source={cropRequest.source}

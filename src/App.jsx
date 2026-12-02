@@ -1,3 +1,6 @@
+import Notice from './components/Notice';
+import { ConfirmProvider } from './components/ConfirmDialog';
+import InlineFeedback from './components/InlineFeedback';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -8,6 +11,7 @@ import {
   ChevronDown,
   Clock3,
   Dumbbell,
+  LayoutGrid,
   LogOut,
   Pencil,
   Settings,
@@ -25,6 +29,7 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes, Link, useLocation, use
 import { focuserApi } from './services/focuserApi';
 import NumberInput from './components/NumberInput';
 import focuserLogo from './assets/logo-wordmark.png';
+import land3d from '../assets/land-3d.png';
 import { activateModalFocus } from './utils/modalFocus';
 import { navigateWithMotion } from './utils/navigationMotion';
 import { getAppAccentColor, getAccentContrast } from './pages/settings/appThemeSettings';
@@ -45,6 +50,8 @@ const HabitsPageModule = lazy(() => import('./pages/habits/HabitsPage.jsx'));
 const GoalsPageModule = lazy(() => import('./pages/GoalsPage.jsx'));
 const ReadingPageModule = lazy(() => import('./pages/reading/ReadingPageView.jsx'));
 const ProfilePageModule = lazy(() => import('./pages/ProfilePage.jsx'));
+
+const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/dev/UiGallery.jsx')) : null;
 
 const AuthContext = createContext(null);
 const createFocusStatusSessionId = () => window.crypto?.randomUUID?.()
@@ -217,7 +224,7 @@ function ProfileImageCropper({ source, type, onCancel, onApply }) {
           <span>{zoom.toFixed(1)}×</span>
         </label>
         <p className="muted-state profile-crop-hint">Use o controle de zoom e arraste a imagem para mover o recorte.</p>
-        {error ? <p className="error-text" role="alert">{error}</p> : null}
+        {error ? <InlineFeedback className="error-text" role="alert">{error}</InlineFeedback> : null}
         <div className="profile-crop-actions">
           <button type="button" className="button button-secondary" disabled={isApplying} onClick={onCancel}>Cancelar</button>
           <button type="button" className="button button-primary" disabled={!imageSize || isApplying} onClick={applyCrop}>{isApplying ? 'Enviando…' : 'Usar recorte'}</button>
@@ -308,15 +315,11 @@ function useAuth() {
   return context;
 }
 
-function confirmAction({ title, message }) {
-  return window.confirm(`${title}\n\n${message}`);
-}
-
 function AcademyRoutePage() {
   return (
     <AppLayout>
-      <Suspense fallback={<div className="card state-card" role="status">Carregando academia…</div>}>
-        <AcademyPageModule confirm={confirmAction} PageHeader={PageHeader} />
+      <Suspense fallback={<Notice>Carregando academia…</Notice>}>
+        <AcademyPageModule PageHeader={PageHeader} />
       </Suspense>
     </AppLayout>
   );
@@ -326,7 +329,7 @@ function HabitsRoutePage() {
   const { user } = useAuth();
   return (
       <Suspense fallback={<div className="card state-card" role="status">Carregando hábitos…</div>}>
-        <HabitsPageModule confirm={confirmAction} userId={user?.id} accentColor={getAppAccentColor(user?.appAccentColor ?? user?.accentColor)} AppLayout={AppLayout} PageHeader={PageHeader} ApiState={ApiState} />
+        <HabitsPageModule userId={user?.id} accentColor={getAppAccentColor(user?.appAccentColor ?? user?.accentColor)} AppLayout={AppLayout} PageHeader={PageHeader} ApiState={ApiState} />
       </Suspense>
   );
 }
@@ -342,9 +345,9 @@ function GoalsRoutePage() {
 function ReadingRoutePage() {
   const { user } = useAuth();
   return (
-    <Suspense fallback={<div className="card state-card" role="status">Carregando leituras…</div>}>
+    <Suspense fallback={<Notice>Carregando leituras…</Notice>}>
       <ReadingPageModule
-        confirm={confirmAction}
+       
         user={user}
         AppLayout={AppLayout}
         PageHeader={PageHeader}
@@ -422,42 +425,33 @@ function Logo() {
   );
 }
 
-function PublicNavbar() {
-  const [menuOpen, setMenuOpen] = useState(false);
+function PublicNavbar({ profileHeader = false }) {
   const { user, hasCheckedSession, isCheckingSession, ensureSession } = useAuth();
 
   useEffect(() => {
     if (!user && !hasCheckedSession && !isCheckingSession) ensureSession();
   }, [user, hasCheckedSession, isCheckingSession, ensureSession]);
 
+  return <PublicNavbarView user={user} profileHeader={profileHeader} />;
+}
+
+function PublicNavbarView({ user, profileHeader = false }) {
   return (
-    <header className="public-header">
-      <div className={`container nav-shell ${menuOpen ? 'menu-open' : ''}`}>
-        <Link to="/" className="brand-link" onClick={() => setMenuOpen(false)}><Logo /></Link>
-        <button
-          type="button"
-          className="public-menu-toggle"
-          aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
-          aria-expanded={menuOpen}
-          aria-controls="public-navigation"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span />
-          <span />
-          <span />
-        </button>
-        <nav id="public-navigation" className="public-nav" aria-label="Navegação pública">
-          <Link to="/recursos">Recursos</Link>
-          <Link to="/pessoas">Encontrar perfis</Link>
-          {user ? <Link to="/app">Meu espaço</Link> : hasCheckedSession ? <Link to="/login">Login</Link> : null}
-        </nav>
-        <div className="nav-actions">
-          {user
-            ? <Link to="/app" className="button button-primary">Meu espaço</Link>
-            : hasCheckedSession
-              ? <><Link to="/login" className="button button-secondary">Entrar</Link><Link to="/cadastro" className="button button-primary">Começar</Link></>
-              : <span className="public-session-status" role="status">Verificando sessão…</span>}
-        </div>
+    <header className={`public-header${profileHeader ? ' public-header-profile' : ''}`}>
+      <div className="container nav-shell">
+        <Link to="/" className="brand-link"><Logo /></Link>
+        {user ? (
+          <div className="nav-actions">
+            <Link
+              to={user.username ? `/u/${encodeURIComponent(user.username)}` : '/app/perfil'}
+              className="public-user-avatar"
+              aria-label={`Abrir perfil de ${user.name || user.email || 'usuário'}`}
+              title="Perfil"
+            >
+                {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : <User size={18} aria-hidden="true" />}
+            </Link>
+          </div>
+        ) : null}
       </div>
     </header>
   );
@@ -466,6 +460,10 @@ function PublicNavbar() {
 function AppSidebar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  return <SidebarView user={user} logout={logout} navigate={navigate} />;
+}
+
+function SidebarView({ user, logout, navigate }) {
   const [logoutError, setLogoutError] = useState('');
   const overviewItems = [
 
@@ -504,6 +502,12 @@ function AppSidebar() {
               </NavLink>
             ))}
           </div>
+          {import.meta.env.DEV && import.meta.env.MODE !== 'test' && (
+            <NavLink to="/dev/ui" aria-label="Galeria de UI" title="Galeria de UI" data-dev-only="ui-gallery" className="sidebar-item">
+              <LayoutGrid size={19} strokeWidth={1.8} />
+              <span className="sidebar-item-label">Galeria de UI</span>
+            </NavLink>
+          )}
           <NavLink to="/app/configuracoes" aria-label="Configurações" title="Configurações" className={({ isActive }) => `sidebar-item sidebar-settings-link ${isActive ? 'active' : ''}`}>
             <Settings size={19} strokeWidth={1.8} />
             <span className="sidebar-item-label">Configurações</span>
@@ -533,26 +537,64 @@ function AppSidebar() {
   );
 }
 
-function AppLayout({ children }) {
+function AppLayout({ children, pageClassName = '', pageStyle }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   return (
     <div className="app-shell">
       <AppSidebar />
-      <main className="app-main">
+      <main className={pageClassName ? `app-main ${pageClassName}` : 'app-main'} style={pageStyle}>
         <div className="mobile-topbar">
           <Logo />
         </div>
         <div key={pathname} className="app-page-motion">{children}</div>
-        <nav className="mobile-nav" aria-label="Navegação móvel" onClickCapture={(event) => navigateWithMotion(event, navigate)}>
-          <NavLink to="/app/habitos" aria-label="Hábitos" title="Hábitos" className="mobile-nav-item"><CheckCheck size={19} strokeWidth={1.8} /><span>Hábitos</span></NavLink>
-          <NavLink to="/app/academia" aria-label="Academia" title="Academia" className="mobile-nav-item"><Dumbbell size={19} strokeWidth={1.8} /><span>Academia</span></NavLink>
-          <NavLink end to="/app" aria-label="Início" title="Início" className="mobile-nav-item mobile-nav-home"><span className="sidebar-brand-star" aria-hidden="true" /></NavLink>
-          <NavLink to="/app/leituras" aria-label="Leituras" title="Leituras" className="mobile-nav-item"><BookOpen size={19} strokeWidth={1.8} /><span>Leituras</span></NavLink>
-          <NavLink to="/app/metas" aria-label="Metas" title="Metas" className="mobile-nav-item"><Target size={19} strokeWidth={1.8} /><span>Metas</span></NavLink>
-        </nav>
+        <MobileNav navigate={navigate} />
       </main>
     </div>
+  );
+}
+
+function MobileNav({ navigate }) {
+  const { user, logout } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+
+  const signOut = async () => {
+    setLogoutError('');
+    setIsOpen(false);
+    try {
+      await logout();
+      navigate('/login');
+    } catch (error) {
+      setLogoutError(error.message);
+      setIsOpen(true);
+    }
+  };
+
+  return (
+    <nav className={`mobile-nav${isOpen ? ' is-open' : ''}`} aria-label="Navegação móvel" onClickCapture={(event) => navigateWithMotion(event, navigate)}>
+      <div id="mobile-nav-options" className="mobile-nav-options" aria-hidden={!isOpen}>
+        <NavLink to="/app" aria-label="Dashboard" title="Dashboard" className="mobile-nav-item" onClick={() => setIsOpen(false)}><LayoutGrid size={19} strokeWidth={1.8} /><span>Dashboard</span></NavLink>
+        <NavLink to="/app/configuracoes" aria-label="Configurações" title="Configurações" className="mobile-nav-item" onClick={() => setIsOpen(false)}><Settings size={19} strokeWidth={1.8} /><span>Configurações</span></NavLink>
+        <Link to={user?.username ? `/u/${encodeURIComponent(user.username)}` : '/app/perfil'} aria-label="Perfil" title="Perfil" className="mobile-nav-item" onClick={() => setIsOpen(false)}><User size={19} strokeWidth={1.8} /><span>Perfil</span></Link>
+        <button type="button" className="mobile-nav-item mobile-nav-logout" aria-label="Sair" title="Sair" onClick={signOut}><LogOut size={19} strokeWidth={1.8} /><span>Sair</span></button>
+        {logoutError ? <small className="mobile-nav-error" role="alert">{logoutError}</small> : null}
+      </div>
+      <NavLink to="/app/habitos" aria-label="Hábitos" title="Hábitos" className="mobile-nav-item"><CheckCheck size={19} strokeWidth={1.8} /><span>Hábitos</span></NavLink>
+      <NavLink to="/app/academia" aria-label="Academia" title="Academia" className="mobile-nav-item"><Dumbbell size={19} strokeWidth={1.8} /><span>Academia</span></NavLink>
+      <button
+        type="button"
+        className="mobile-nav-item mobile-nav-home"
+        aria-label={isOpen ? 'Fechar menu móvel' : 'Abrir menu móvel'}
+        aria-expanded={isOpen}
+        aria-controls="mobile-nav-options"
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <span className="sidebar-brand-star" aria-hidden="true" />
+      </button>
+      <NavLink to="/app/leituras" aria-label="Leituras" title="Leituras" className="mobile-nav-item"><BookOpen size={19} strokeWidth={1.8} /><span>Leituras</span></NavLink>
+      <NavLink to="/app/metas" aria-label="Metas" title="Metas" className="mobile-nav-item"><Target size={19} strokeWidth={1.8} /><span>Metas</span></NavLink>
+    </nav>
   );
 }
 
@@ -582,7 +624,7 @@ function MetricCard({ label, value, hint, icon: Icon }) {
   );
 }
 
-function FocusTimer() {
+function FocusTimer({ focusSource = focuserApi } = {}) {
   const [session, setSession] = useState(null);
   const [goals, setGoals] = useState([]);
   const [goalId, setGoalId] = useState('');
@@ -598,7 +640,7 @@ function FocusTimer() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([focuserApi.focusSessions.active(), focuserApi.goals.list({ status: 'active', limit: '100' })])
+    Promise.all([focusSource.focusSessions.active(), focusSource.goals.list({ status: 'active', limit: '100' })])
       .then(([activeResponse, goalResponse]) => {
         if (!active) return;
         const now = Date.now();
@@ -610,7 +652,7 @@ function FocusTimer() {
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [focusSource]);
 
   useEffect(() => {
     if (session?.status !== 'RUNNING') return undefined;
@@ -638,17 +680,17 @@ function FocusTimer() {
     setIsBusy(true);
     try {
       if (action === 'start') {
-        const response = await focuserApi.focusSessions.create({
+        const response = await focusSource.focusSessions.create({
           title: title.trim() || 'Sessão de foco',
           plannedMinutes: Number(plannedMinutes),
           ...(goalId ? { goalId } : {}),
         });
         applySession(response.session);
       } else if (action === 'pause' || action === 'resume') {
-        const response = await focuserApi.focusSessions[action](session.id);
+        const response = await focusSource.focusSessions[action](session.id);
         applySession(response.session);
       } else {
-        const response = await focuserApi.focusSessions[action](session.id);
+        const response = await focusSource.focusSessions[action](session.id);
         setSession(null);
         setNotice(action === 'complete' ? `Sessão concluída · ${Math.floor(response.session.elapsedSeconds / 60)} min registrados.` : 'Sessão cancelada.');
       }
@@ -664,14 +706,14 @@ function FocusTimer() {
     finishing.current = true;
     setIsBusy(true);
     setError('');
-    focuserApi.focusSessions.complete(session.id)
+    focusSource.focusSessions.complete(session.id)
       .then(({ session: completed }) => {
         setSession(null);
         setNotice(`Sessão concluída · ${Math.floor(completed.elapsedSeconds / 60)} min registrados.`);
       })
       .catch((requestError) => setError(requestError.message))
       .finally(() => { finishing.current = false; setIsBusy(false); });
-  }, [secondsLeft, session]);
+  }, [secondsLeft, session, focusSource]);
 
   return (
     <article className="focus-card card">
@@ -699,8 +741,8 @@ function FocusTimer() {
         {session ? <button type="button" className="button button-secondary" disabled={isBusy} onClick={() => performAction('complete')}>Concluir</button> : null}
         {session ? <button type="button" className="button button-ghost" disabled={isBusy} onClick={() => performAction('cancel')}>Cancelar</button> : null}
       </div>
-      {error ? <p className="error-text" role="alert">{error}</p> : null}
-      {notice ? <p className="success-text" role="status">{notice}</p> : null}
+      {error ? <InlineFeedback className="error-text" role="alert">{error}</InlineFeedback> : null}
+      {notice ? <InlineFeedback className="success-text" role="status">{notice}</InlineFeedback> : null}
       <p className="focus-note">Seu tempo e o estado da sessão ficam salvos na sua conta.</p>
     </article>
   );
@@ -731,6 +773,8 @@ function ChartCard({ series, period }) {
 }
 
 function LandingPage() {
+  const { user, hasCheckedSession } = useAuth();
+
   return (
     <div className="public-page">
       <PublicNavbar />
@@ -740,45 +784,26 @@ function LandingPage() {
             <span className="eyebrow dark">menos distração. mais foco.</span>
             <h1>Organize seu tempo, hábitos e objetivos com clareza.</h1>
             <p>O Focuser ajuda você a organizar hábitos, registrar check-ins e acompanhar seu progresso com clareza.</p>
-            <p className="free-note">Todos os recursos são gratuitos, sem planos ou cobranças.</p>
-            <div className="hero-actions">
-              <Link to="/download" className="button button-primary">Baixar agora</Link>
-              <Link to="/recursos" className="button button-ghost">Saiba mais</Link>
-            </div>
+            {hasCheckedSession ? (
+              <div className={`hero-actions${user ? ' single-action' : ''}`}>
+                {user
+                  ? <Link to="/app" className="button button-primary">Abrir Dashboard</Link>
+                  : <>
+                    <Link to="/login" className="button button-secondary">Entrar</Link>
+                    <Link to="/cadastro" className="button button-primary">Registrar</Link>
+                  </>}
+              </div>
+            ) : null}
           </div>
-          <div className="hero-visual" aria-label="Mockup do produto Focuser">
-            <div className="device laptop">
-              <div className="device-bar" />
-              <div className="device-content">
-                <div className="mini-metric">4h 30m</div>
-                <div className="mini-bars">
-                  <span style={{ height: '40%' }} />
-                  <span style={{ height: '58%' }} />
-                  <span style={{ height: '75%' }} />
-                  <span style={{ height: '90%' }} />
-                  <span style={{ height: '62%' }} />
-                </div>
-              </div>
-            </div>
-            <div className="device phone">
-              <div className="device-header" />
-              <div className="phone-card">
-                <strong>25:00</strong>
-                <span>foco agora</span>
-              </div>
-              <div className="phone-list">
-                <span />
-                <span />
-                <span />
-              </div>
-            </div>
+          <div className="hero-visual">
+            <img className="hero-art" src={land3d} alt="Visualização 3D do Focuser com progresso de hábitos, calendário e treinos." />
           </div>
         </section>
 
         <section className="benefits-section">
           <div className="section-heading centered">
-            <p className="eyebrow dark">por que focuser</p>
-            <h2>Seu progresso, em um só lugar.</h2>
+            <p className="eyebrow dark">recursos</p>
+            <h2>Recursos para manter você no foco.</h2>
           </div>
           <div className="feature-grid">
             {featureCards.map(({ title, description, icon: Icon }) => (
@@ -902,8 +927,8 @@ function LoginPage() {
             <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" aria-invalid={Boolean(errors.code)} />
             {errors.code ? <small className="error-text">{errors.code}</small> : null}
           </label>}
-          {statusMessage ? <p role="status">{statusMessage}</p> : null}
-          {submitError ? <p className="error-text" role="alert">{submitError}</p> : null}
+          {statusMessage ? <InlineFeedback>{statusMessage}</InlineFeedback> : null}
+          {submitError ? <InlineFeedback className="error-text" role="alert">{submitError}</InlineFeedback> : null}
           <button type="submit" className="button button-primary" disabled={isSubmitting}>
             {isSubmitting ? 'Aguarde...' : step === 'credentials' ? 'Entrar' : step === 'two-factor' ? 'Confirmar acesso' : 'Verificar e-mail'}
           </button>
@@ -1121,8 +1146,8 @@ function SignupPage() {
               </div>
             </div>
           </>}
-          {statusMessage ? <p role="status">{statusMessage}</p> : null}
-          {submitError ? <p className="error-text" role="alert">{submitError}</p> : null}
+          {statusMessage ? <InlineFeedback>{statusMessage}</InlineFeedback> : null}
+          {submitError ? <InlineFeedback className="error-text" role="alert">{submitError}</InlineFeedback> : null}
           <button type="submit" className="button button-primary" disabled={isSubmitting}>{isSubmitting ? 'Aguarde…' : verificationPending ? 'Verificar e-mail' : 'Criar conta'}</button>
           {verificationPending ? <button type="button" className="button button-secondary" disabled={isSubmitting} onClick={async () => {
             setSubmitError('');
@@ -1226,7 +1251,7 @@ function formatReadingDuration(minutes) {
 function PublicProfilePage() {
   const { username } = useParams();
   const normalized = (username || '').toLowerCase();
-  const { user, isCheckingSession, hasCheckedSession } = useAuth();
+  const { user, isCheckingSession } = useAuth();
   const navigate = useNavigate();
   const [result, setResult] = useState(null);
   const [relationship, setRelationship] = useState(null);
@@ -1326,11 +1351,9 @@ function PublicProfilePage() {
     }
   };
   const profileAccentColor = /^#[\da-f]{6}$/i.test(profile?.accentColor || '') ? profile.accentColor : '#ffffff';
-
-  return (
-    <div className="public-page" style={{ '--accent': profileAccentColor, '--on-accent': getAccentContrast(profileAccentColor) }}>
-      <PublicNavbar />
-      <main className="container public-profile-main">
+  const profileAccentStyle = { '--accent': profileAccentColor, '--on-accent': getAccentContrast(profileAccentColor) };
+  const profileContent = (
+    <>
         {!currentResult ? <div className="card state-card" role="status">Carregando perfil…</div> : null}
         {currentResult?.error ? (
           <section className="card state-card error-state" role="alert">
@@ -1345,7 +1368,7 @@ function PublicProfilePage() {
                 {profile.bannerUrl ? <img src={profile.bannerUrl} alt="" /> : <span className="public-profile-banner-glow" aria-hidden="true" />}
                 <span className="public-profile-banner-label">FOCUSER <span aria-hidden="true">/</span> COMUNIDADE</span>
               </div>
-              <div className="public-profile-identity">
+              <div className={`public-profile-identity${profile.username === user?.username ? ' is-own-profile' : ''}`}>
                 <div className="public-profile-avatar">{profile.avatarUrl ? <img src={profile.avatarUrl} alt={`Foto de ${profile.name}`} /> : <User size={30} />}</div>
                 <div className="public-profile-name">
                   <h1>{profile.name}</h1>
@@ -1363,9 +1386,9 @@ function PublicProfilePage() {
                   >
                     <Pencil size={17} aria-hidden="true" />
                   </button>
-                ) : (
+                ) : user ? (
                   <div className="public-profile-friend-action">
-                    {user ? currentRelationship?.status === 'FRIENDS' ? (
+                    {currentRelationship?.status === 'FRIENDS' ? (
                       <button type="button" className="button button-secondary" disabled={isFriendActionBusy} onClick={() => performFriendAction('remove')}>
                         <UserMinus size={16} /> {isFriendActionBusy ? 'Aguarde…' : 'Remover amigo'}
                       </button>
@@ -1384,12 +1407,10 @@ function PublicProfilePage() {
                       <button type="button" className="button button-primary" disabled={isFriendActionBusy} onClick={() => performFriendAction('send')}>
                         <UserPlus size={16} /> Adicionar amigo
                       </button>
-                    ) : <span className="public-profile-action-status" role="status">{friendActionError ? 'Não foi possível verificar' : isCheckingSession || !currentRelationship ? 'Carregando…' : ''}</span> : hasCheckedSession ? (
-                      <Link className="button button-primary" to="/login"><UserPlus size={16} /> Adicionar amigo</Link>
-                    ) : null}
+                    ) : <span className="public-profile-action-status" role="status">{friendActionError ? 'Não foi possível verificar' : isCheckingSession || !currentRelationship ? 'Carregando…' : ''}</span>}
                     {friendActionError ? <small className="error-text" role="alert">{friendActionError}</small> : null}
                   </div>
-                )}
+                ) : null}
               </div>
               {profile.status === 'FOCUS' ? (
                 <section className="public-profile-focus-status" aria-label="Status atual">
@@ -1411,23 +1432,23 @@ function PublicProfilePage() {
                   ? <p className="public-profile-bio">{profile.bio}</p>
                   : <p className="muted-state public-profile-bio">Este perfil ainda não tem uma bio.</p>}
               </section>
-            </section>
-            <section className="public-profile-reading" aria-labelledby="public-profile-reading-title">
-              <div className="public-profile-section-heading">
-                <div>
-                  <p className="eyebrow">leituras</p>
-                  <h2 id="public-profile-reading-title">Livros compartilhados</h2>
+              <section className="public-profile-reading" aria-labelledby="public-profile-reading-title">
+                <div className="public-profile-section-heading">
+                  <div>
+                    <p className="eyebrow">leituras</p>
+                    <h2 id="public-profile-reading-title">Livros compartilhados</h2>
+                  </div>
+                  <BookOpen size={22} aria-hidden="true" />
                 </div>
-                <BookOpen size={22} aria-hidden="true" />
-              </div>
-              {profile.currentBook || profile.favoriteBook ? (
-                <div className="public-profile-books">
-                  {profile.currentBook ? <PublicBookCard title="Em leitura" book={profile.currentBook} /> : null}
-                  {profile.favoriteBook ? <PublicBookCard title="Livro favorito" book={profile.favoriteBook} /> : null}
-                </div>
-              ) : (
-                <p className="card public-profile-empty muted-state">Este perfil ainda não compartilhou livros.</p>
-              )}
+                {profile.currentBook || profile.favoriteBook ? (
+                  <div className="public-profile-books">
+                    {profile.currentBook ? <PublicBookCard title="Em leitura" book={profile.currentBook} /> : null}
+                    {profile.favoriteBook ? <PublicBookCard title="Livro favorito" book={profile.favoriteBook} /> : null}
+                  </div>
+                ) : (
+                  <p className="card public-profile-empty muted-state">Este perfil ainda não compartilhou livros.</p>
+                )}
+              </section>
             </section>
             <section className="public-profile-history" aria-labelledby="public-profile-history-title">
               <div className="public-profile-section-heading">
@@ -1457,21 +1478,43 @@ function PublicProfilePage() {
             </section>
           </div>
         </> : null}
-      </main>
+    </>
+  );
+
+  return (
+    <div className={`public-page${user ? '' : ' public-profile-gradient-page'}`} style={user ? undefined : profileAccentStyle}>
+      {user ? (
+        <AppLayout pageClassName="public-profile-app-main" pageStyle={profileAccentStyle}>
+          <div className="public-profile-main">{profileContent}</div>
+        </AppLayout>
+      ) : (
+        <>
+          <PublicNavbar profileHeader />
+          <main className="container public-profile-main" style={profileAccentStyle}>{profileContent}</main>
+        </>
+      )}
       {isCustomizationOpen && profile?.username === user?.username ? (
-        <div className="profile-customization-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setIsCustomizationOpen(false);
-        }}>
-          <section ref={profileCustomizationDialogRef} className="profile-customization-panel" role="dialog" aria-modal="true" aria-labelledby="profile-customization-title">
-              <ProfileRoutePage
-                key={user?.id || user?.username}
-                embedded
-                onClose={() => setIsCustomizationOpen(false)}
-              onProfileUpdated={refreshPublicProfile}
-            />
-          </section>
-        </div>
+        <ProfileCustomizationDialog dialogRef={profileCustomizationDialogRef} onClose={() => setIsCustomizationOpen(false)}>
+          <ProfileRoutePage
+            key={user?.id || user?.username}
+            embedded
+            onClose={() => setIsCustomizationOpen(false)}
+            onProfileUpdated={refreshPublicProfile}
+          />
+        </ProfileCustomizationDialog>
       ) : null}
+    </div>
+  );
+}
+
+function ProfileCustomizationDialog({ dialogRef, onClose, children }) {
+  return (
+    <div className="profile-customization-backdrop" style={{ '--accent': '#ffffff', '--on-accent': '#111111' }} onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section ref={dialogRef} className="profile-customization-panel" role="dialog" aria-modal="true" aria-labelledby="profile-customization-title">
+        {children}
+      </section>
     </div>
   );
 }
@@ -1581,7 +1624,7 @@ export function FriendsPage() {
         subtitle="Conecte-se com pessoas e acompanhe seus pedidos de amizade."
         action={<button type="button" className="button button-primary" onClick={() => navigate('/pessoas')}><UserPlus size={17} /> Encontrar pessoas</button>}
       />
-      {error ? <p className="error-text friends-error" role="alert">{error}</p> : null}
+      {error ? <InlineFeedback className="error-text friends-error" role="alert">{error}</InlineFeedback> : null}
       {isLoading ? <div className="card state-card" role="status">Carregando sua central de amigos…</div> : null}
       {!isLoading && !error ? (
         <div className="friends-hub">
@@ -1997,8 +2040,8 @@ function AccountSettingsPage() {
             <span>Fuso horário IANA</span>
             <input value={timezone} onChange={(event) => setTimezone(event.target.value)} maxLength="64" placeholder="America/Sao_Paulo" required />
           </label>
-          {timezoneMessage ? <p className="success-text" role="status">{timezoneMessage}</p> : null}
-          {timezoneError ? <p className="error-text" role="alert">{timezoneError}</p> : null}
+          {timezoneMessage ? <InlineFeedback className="success-text" role="status">{timezoneMessage}</InlineFeedback> : null}
+          {timezoneError ? <InlineFeedback className="error-text" role="alert">{timezoneError}</InlineFeedback> : null}
           <button type="submit" className="button button-primary" disabled={isSavingTimezone}>{isSavingTimezone ? 'Salvando…' : 'Salvar preferência'}</button>
         </form>
 
@@ -2011,8 +2054,8 @@ function AccountSettingsPage() {
           {!passwordCodeSent ? <label><span>Senha atual</span><input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} minLength="8" required /></label> : null}
           <label><span>Nova senha</span><input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength="8" maxLength="128" required /></label>
           {passwordCodeSent ? <label><span>Código de verificação</span><input value={passwordCode} onChange={(event) => setPasswordCode(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength="6" required /></label> : null}
-          {passwordMessage ? <p className="success-text" role="status">{passwordMessage}</p> : null}
-          {passwordError ? <p className="error-text" role="alert">{passwordError}</p> : null}
+          {passwordMessage ? <InlineFeedback className="success-text" role="status">{passwordMessage}</InlineFeedback> : null}
+          {passwordError ? <InlineFeedback className="error-text" role="alert">{passwordError}</InlineFeedback> : null}
           <button type="submit" className="button button-primary" disabled={isChangingPassword}>{isChangingPassword ? 'Aguarde…' : passwordCodeSent ? 'Confirmar nova senha' : 'Enviar código de confirmação'}</button>
           {passwordCodeSent ? <button type="button" className="button button-secondary" disabled={isChangingPassword} onClick={() => { setPasswordCodeSent(false); setPasswordCode(''); setPasswordMessage(''); setPasswordError(''); }}>Cancelar</button> : null}
         </form>
@@ -2031,48 +2074,6 @@ function AccountSettingsPage() {
 
 function SettingsPage() {
   return <AccountSettingsPage />;
-}
-
-function DownloadPage() {
-  return (
-    <div className="public-page">
-      <PublicNavbar />
-      <main className="container download-main">
-        <div className="download-copy">
-          <p className="eyebrow dark">download</p>
-          <h1>leve o foco com você.</h1>
-          <p>O Focuser ajuda a manter seus hábitos e o progresso organizados, onde quer que você esteja.</p>
-          <div className="download-actions">
-            <button type="button" className="button button-primary" disabled>Windows <span>Em breve</span></button>
-            <button type="button" className="button button-secondary" disabled>macOS <span>Em breve</span></button>
-            <button type="button" className="button button-secondary" disabled>Android <span>Em breve</span></button>
-          </div>
-        </div>
-        <div className="hero-visual desktop-visual" aria-label="Mockup semelhante ao da landing page">
-          <div className="device laptop">
-            <div className="device-bar" />
-            <div className="device-content">
-              <div className="mini-metric">4h 30m</div>
-              <div className="mini-bars">
-                <span style={{ height: '30%' }} />
-                <span style={{ height: '55%' }} />
-                <span style={{ height: '78%' }} />
-                <span style={{ height: '66%' }} />
-                <span style={{ height: '88%' }} />
-              </div>
-            </div>
-          </div>
-          <div className="device phone">
-            <div className="device-header" />
-            <div className="phone-card">
-              <strong>25:00</strong>
-              <span>foco agora</span>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
-  );
 }
 
 function NotFoundPage() {
@@ -2094,16 +2095,28 @@ function NotFoundPage() {
 function App() {
   return (
     <BrowserRouter>
+      <ConfirmProvider>
+        <Routes>
+          {import.meta.env.DEV && DevGallery && (
+            <Route path="/dev/ui" element={<Suspense fallback={<p role="status">Carregando…</p>}><DevGallery /></Suspense>} />
+          )}
+          <Route path="*" element={<SiteRoutes />} />
+        </Routes>
+      </ConfirmProvider>
+    </BrowserRouter>
+  );
+}
+
+function SiteRoutes() {
+  return (
       <AuthProvider>
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/recursos" element={<ResourcesPage />} />
-          <Route path="/precos" element={<Navigate to="/" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/cadastro" element={<SignupPage />} />
           <Route path="/pessoas" element={<PublicProfileFinderPage />} />
           <Route path="/u/:username" element={<PublicProfilePage />} />
-          <Route path="/download" element={<DownloadPage />} />
           <Route path="/app" element={<RequireAuth><DashboardPage /></RequireAuth>} />
           <Route path="/app/academia" element={<RequireAuth><AcademyRoutePage /></RequireAuth>} />
           <Route path="/app/habitos" element={<RequireAuth><HabitsRoutePage /></RequireAuth>} />
@@ -2116,8 +2129,8 @@ function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
-    </BrowserRouter>
   );
 }
 
+export { ApiState, ChartCard, FocusTimer, FriendPersonCard, MetricCard, MobileNav, PageHeader, ProfileBookPicker, ProfileCustomizationDialog, ProfileImageCropper, PublicBookCard, PublicNavbarView, ReadingBookCover, SidebarView };
 export default App;

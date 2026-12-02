@@ -1,3 +1,4 @@
+import { getDeletionFocus, useConfirm } from '../../components/useConfirm';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -23,7 +24,8 @@ import { buildHabitPayload } from "./habitFormModel";
 
 const LOCAL_TODAY_DATE = new Intl.DateTimeFormat("en-CA").format(new Date());
 
-export default function HabitsPageView({ confirm, userId, accentColor, AppLayout, PageHeader, ApiState }) {
+export default function HabitsPageView({ userId, accentColor, AppLayout, PageHeader, ApiState }) {
+  const confirm = useConfirm();
   const [habits, setHabits] = useState([]);
   const [habitOrder, setHabitOrder] = useState([]);
   const [habitErrors, setHabitErrors] = useState(new Map());
@@ -248,11 +250,13 @@ export default function HabitsPageView({ confirm, userId, accentColor, AppLayout
     }
   };
 
-  const deleteHabit = async (habit) => {
-    if (!await confirm({
-      title: 'Excluir hábito?',
-      message: `Excluir "${habit.name}" e todo o histórico de check-ins? Esta ação não pode ser desfeita.`,
-    })) return;
+  const deleteHabit = async (habit, returnFocus) => confirm({
+    title: 'Excluir hábito?',
+    message: `Excluir "${habit.name}" e todo o histórico de check-ins? Esta ação não pode ser desfeita.`,
+    returnFocus,
+    returnFocusFallback: getDeletionFocus(returnFocus),
+    tone: 'danger',
+  }, async () => {
     setHabitBusy(habit.id, true);
     setError('');
     window.clearTimeout(habitAnimationTimerRef.current);
@@ -270,7 +274,7 @@ export default function HabitsPageView({ confirm, userId, accentColor, AppLayout
     } finally {
       setHabitBusy(habit.id, false);
     }
-  };
+  });
 
   const availableCategories = [...new Set(habits.map((habit) => habit.category?.trim() || 'Sem categoria'))]
     .sort((first, second) => {

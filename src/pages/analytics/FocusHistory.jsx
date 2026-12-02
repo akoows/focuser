@@ -4,7 +4,7 @@ import { Clock3 } from 'lucide-react';
 
 const statuses = { RUNNING: 'Em andamento', PAUSED: 'Pausada', COMPLETED: 'Concluída', CANCELLED: 'Cancelada' };
 
-export default function FocusHistory() {
+export default function FocusHistory({ loadSessions = focuserApi.focusSessions.list } = {}) {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
@@ -13,12 +13,12 @@ export default function FocusHistory() {
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    focuserApi.focusSessions.list({ page, limit: 10, ...(status ? { status } : {}) })
+    loadSessions({ page, limit: 10, ...(status ? { status } : {}) })
       .then((data) => { if (active) setResult(data); })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [page, status, retry]);
+  }, [page, status, retry, loadSessions]);
   const loadPage = (nextPage) => { setBusy(true); setError(''); setPage(nextPage); };
   return <section className="card focus-history" aria-labelledby="focus-history-title">
     <div className="section-heading"><div className="section-title-icon"><span className="section-icon"><Clock3 size={21} /></span><div><p className="eyebrow">Tempo bem investido</p><h2 id="focus-history-title">Histórico de foco</h2></div></div>

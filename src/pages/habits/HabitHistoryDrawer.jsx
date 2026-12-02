@@ -8,7 +8,7 @@ const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const toDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const todayKey = () => toDateKey(new Date());
 
-export default function HabitHistoryDrawer({ habit, onClose, fallbackFocus, onChanged }) {
+export default function HabitHistoryDrawer({ habit, onClose, fallbackFocus, onChanged, historySource = focuserApi.habits }) {
   const dialogRef = useRef(null);
   const closeButtonRef = useRef(null);
   const [month, setMonth] = useState(() => {
@@ -39,22 +39,22 @@ export default function HabitHistoryDrawer({ habit, onClose, fallbackFocus, onCh
   useEffect(() => {
     let active = true;
     Promise.all([
-      focuserApi.habits.history(habit.id, { from, to }),
-      focuserApi.habits.progress(habit.id, { from, to }),
-      focuserApi.habits.checkIns(habit.id, { from, to, page, limit: 10 }),
+      historySource.history(habit.id, { from, to }),
+      historySource.progress(habit.id, { from, to }),
+      historySource.checkIns(habit.id, { from, to, page, limit: 10 }),
     ])
       .then(([history, stats, logs]) => { if (active) { setSeries(history.series); setProgress(stats); setRecords(logs); } })
       .catch((requestError) => { if (active) setError(requestError.message); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [habit.id, from, to, page, revision]);
+  }, [habit.id, from, to, page, revision, historySource]);
 
   const removeRecord = async () => {
     if (!deleteId || isDeleting) return;
     setIsDeleting(true);
     setError('');
     try {
-      await focuserApi.habits.deleteCheckIn(habit.id, deleteId);
+      await historySource.deleteCheckIn(habit.id, deleteId);
       setDeleteId(null);
       setIsLoading(true);
       setPage(1);

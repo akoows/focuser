@@ -1,9 +1,11 @@
+import { getDeletionFocus, useConfirm } from '../components/useConfirm';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, MoreHorizontal, Pencil, Plus, Target, Trash2 } from 'lucide-react';
-import { focuserApi } from '../services/focuserApi';
+import { focuserApi as defaultFocuserApi } from '../services/focuserApi';
 import { recoverGoalConflict } from './goals/goalConflictRecovery';
 
-export default function GoalsPage({ AppLayout, PageHeader, ApiState }) {
+export default function GoalsPage({ AppLayout, PageHeader, ApiState, focuserApi = defaultFocuserApi }) {
+  const confirm = useConfirm();
   const [goals, setGoals] = useState([]);
   const [filter, setFilter] = useState('active');
   const [form, setForm] = useState({ name: '', description: '', category: '', targetValue: '', currentValue: '0', unit: '', period: 'MONTHLY' });
@@ -28,7 +30,7 @@ export default function GoalsPage({ AppLayout, PageHeader, ApiState }) {
     } finally {
       if (requestId === requestIdRef.current) setIsLoading(false);
     }
-  }, [filter]);
+  }, [filter, focuserApi]);
 
   useEffect(() => {
     let active = true;
@@ -47,7 +49,7 @@ export default function GoalsPage({ AppLayout, PageHeader, ApiState }) {
       active = false;
       if (requestId === requestIdRef.current) requestIdRef.current += 1;
     };
-  }, [filter]);
+  }, [filter, focuserApi]);
 
   const openCreateForm = () => {
     setEditingGoal(null);
@@ -118,8 +120,11 @@ export default function GoalsPage({ AppLayout, PageHeader, ApiState }) {
     }
   };
 
-  const removeGoal = async (goal) => {
-    if (!window.confirm(`Excluir a meta "${goal.name}"?`)) return;
+  const removeGoal = async (goal) => confirm({
+    title: `Excluir a meta "${goal.name}"?`,
+    returnFocusFallback: getDeletionFocus(),
+    tone: 'danger',
+  }, async () => {
     setBusyId(goal.id);
     setError('');
     try {
@@ -130,7 +135,7 @@ export default function GoalsPage({ AppLayout, PageHeader, ApiState }) {
     } finally {
       setBusyId('');
     }
-  };
+  });
 
   return (
     <AppLayout>
@@ -161,7 +166,7 @@ export default function GoalsPage({ AppLayout, PageHeader, ApiState }) {
       ) : null}
       <ApiState loading={isLoading} error={error && !showForm && goals.length === 0 ? error : ''} empty={goals.length === 0 ? 'Nenhuma meta nesta categoria. Crie uma meta para acompanhar seu progresso.' : null}>
         {error && !showForm && goals.length > 0 ? <p className="error-text" role="alert">{error}</p> : null}
-        <div className="goal-grid">
+        <div className="goal-grid" data-confirm-list>
           {goals.map((goal) => {
             const percent = Math.min(100, (goal.currentValue / goal.targetValue) * 100);
             const periodLabel = { DAILY: 'Diária', WEEKLY: 'Semanal', MONTHLY: 'Mensal', CUSTOM: 'Personalizada' }[goal.period] || goal.period;
@@ -175,7 +180,7 @@ export default function GoalsPage({ AppLayout, PageHeader, ApiState }) {
                   <button type="button" className="button button-secondary" disabled={!goal.isActive || busyId === goal.id} onClick={() => addProgress(goal)}>+1 progresso</button>
                   <button type="button" className="text-button" disabled={busyId === goal.id} aria-label={`Editar ${goal.name}`} onClick={() => editGoal(goal)}><Pencil size={16} /></button>
                   <button type="button" className="text-button" disabled={busyId === goal.id} aria-label={goal.isActive ? `Arquivar ${goal.name}` : `Reativar ${goal.name}`} onClick={() => toggleArchive(goal)}>{goal.isActive ? <MoreHorizontal size={16} /> : <Check size={16} />}</button>
-                  <button type="button" className="text-button" disabled={busyId === goal.id} aria-label={`Excluir ${goal.name}`} onClick={() => removeGoal(goal)}><Trash2 size={16} /></button>
+                  <button type="button" className="text-button" disabled={busyId === goal.id} data-confirm-item aria-label={`Excluir ${goal.name}`} onClick={() => removeGoal(goal)}><Trash2 size={16} /></button>
                 </div>
               </article>
             );

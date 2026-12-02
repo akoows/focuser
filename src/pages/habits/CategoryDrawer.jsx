@@ -13,6 +13,7 @@ export default function CategoryDrawer({
   triggerRef,
   firstOptionRef,
   onChangeSelection,
+  footer,
 }) {
   const dialogRef = useRef(null);
 
@@ -64,6 +65,7 @@ export default function CategoryDrawer({
           <span>{selectedCount} de {categories.length} selecionadas</span>
           <button type="button" className="button button-primary" onClick={onClose}>Concluir</button>
         </footer>
+        {footer}
       </section>
     </div>,
     document.body,

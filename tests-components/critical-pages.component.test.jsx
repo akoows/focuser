@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import App from '../src/App.jsx';
+import App, { PublicNavbarView } from '../src/App.jsx';
 import GoalsPage from '../src/pages/GoalsPage.jsx';
 import ReadingPageView from '../src/pages/reading/ReadingPageView.jsx';
 import HabitList from '../src/pages/habits/HabitList.jsx';
@@ -10,6 +10,7 @@ import { focuserApi } from '../src/services/focuserApi.js';
 vi.mock('../src/services/focuserApi.js', () => ({
   focuserApi: {
     me: vi.fn(),
+    publicProfile: vi.fn(),
     logout: vi.fn(),
     updateProfile: vi.fn(),
     dashboard: vi.fn(),
@@ -49,6 +50,86 @@ const apiState = ({ loading, error, empty, children }) => (
 );
 
 describe('mounted critical page flows', () => {
+  it('keeps the public header minimal and links the avatar to the user profile', () => {
+    const { rerender } = render(<MemoryRouter><PublicNavbarView hasCheckedSession /></MemoryRouter>);
+
+    expect(screen.getByRole('link', { name: 'Focuser' }).getAttribute('href')).toBe('/');
+    expect(document.querySelector('.nav-actions')).toBeNull();
+
+    rerender(<MemoryRouter><PublicNavbarView user={{ name: 'Ana', username: 'ana', avatarUrl: 'https://example.test/avatar.webp' }} /></MemoryRouter>);
+    const avatarLink = document.querySelector('.public-user-avatar');
+    expect(document.querySelector('.public-nav')).toBeNull();
+    expect(avatarLink.getAttribute('href')).toBe('/u/ana');
+    expect(avatarLink.querySelector('img')?.getAttribute('src')).toBe('https://example.test/avatar.webp');
+  });
+
+  it('shows the dashboard action instead of sign-in and registration for a logged-in user', async () => {
+    focuserApi.me.mockResolvedValue({
+      user: { id: 'user-landing-1', name: 'Pessoa', username: 'pessoa', email: 'pessoa@example.test', accentColor: '#ffffff' },
+    });
+
+    render(<App />);
+
+    expect((await screen.findByRole('link', { name: 'Abrir Dashboard' })).getAttribute('href')).toBe('/app');
+    expect(screen.queryByRole('link', { name: 'Entrar', exact: true })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Registrar' })).toBeNull();
+  });
+
+  it('does not show an add-friend action to signed-out visitors', async () => {
+    const profile = { id: 'public-profile-guest', name: 'Ana', username: 'ana', accentColor: '#ffffff', bio: '', status: 'OFFLINE', currentBook: null, favoriteBook: null, readingHistory: [] };
+    focuserApi.me.mockRejectedValue(Object.assign(new Error('Unauthorized'), { status: 401 }));
+    focuserApi.publicProfile.mockResolvedValue({ profile });
+    window.history.pushState({}, '', '/u/ana');
+
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Ana' })).toBeTruthy();
+    expect(document.querySelector('.public-header-profile')).toBeTruthy();
+    expect(document.querySelector('.public-profile-identity').classList.contains('is-own-profile')).toBe(false);
+    expect(screen.queryByRole('navigation', { name: 'Navegação da aplicação' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Adicionar amigo/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Adicionar amigo/ })).toBeNull();
+  });
+
+  it('keeps profile customization neutral and places accent settings before profile books', async () => {
+    const user = { id: 'user-profile-modal', name: 'Pessoa', username: 'pessoa', email: 'pessoa@example.test', accentColor: '#f9a8d4' };
+    focuserApi.me.mockResolvedValue({ user });
+    focuserApi.publicProfile.mockResolvedValue({
+      profile: { ...user, bio: '', bannerUrl: null, avatarUrl: null, status: 'OFFLINE', currentBook: null, favoriteBook: null, readingHistory: [] },
+    });
+    focuserApi.reading.listBooks.mockResolvedValue({ items: [], pagination: { page: 1, totalPages: 1, total: 0 } });
+    window.history.pushState({}, '', '/u/pessoa');
+
+    render(<App />);
+
+    expect(await screen.findByRole('navigation', { name: 'Navegação da aplicação' })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Navegação móvel' })).toBeTruthy();
+    const profileMain = document.querySelector('.app-main.public-profile-app-main');
+    expect(profileMain.style.getPropertyValue('--accent')).toBe('#f9a8d4');
+    const mobileNavButton = screen.getByRole('button', { name: 'Abrir menu móvel' });
+    expect(document.querySelector('.mobile-nav-options').getAttribute('aria-hidden')).toBe('true');
+    fireEvent.click(mobileNavButton);
+    expect(mobileNavButton.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('.mobile-nav').classList.contains('is-open')).toBe(true);
+    expect(document.querySelector('.mobile-nav-options').getAttribute('aria-hidden')).toBe('false');
+    const mobileOptions = [...document.querySelector('.mobile-nav-options').querySelectorAll('a, button')].map((item) => item.textContent.trim());
+    expect(mobileOptions).toEqual(['Dashboard', 'Configurações', 'Perfil', 'Sair']);
+    expect(document.querySelectorAll('.mobile-nav > .mobile-nav-item')).toHaveLength(5);
+    expect(window.location.pathname).toBe('/u/pessoa');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar personalização do perfil' }));
+    expect(document.querySelector('.public-profile-identity').classList.contains('is-own-profile')).toBe(true);
+    const profileCard = document.querySelector('.public-profile-card');
+    expect(profileCard.querySelector('.public-profile-reading')).toBeTruthy();
+    expect(document.querySelector('.public-profile-layout > .public-profile-history')).toBeTruthy();
+    const dialog = await screen.findByRole('dialog', { name: 'Editar perfil' });
+    const appearance = dialog.querySelector('#accent-color-heading');
+    const books = dialog.querySelector('.profile-books-heading');
+
+    expect(dialog.parentElement.style.getPropertyValue('--accent')).toBe('#ffffff');
+    expect(appearance.compareDocumentPosition(books) & 4).toBe(4);
+    expect(dialog.textContent).not.toContain('Seu identificador público; use letras, números, pontos ou sublinhados.');
+  });
+
   it('shows anytime habits directly and keeps other time groups collapsible', () => {
     const groups = [
       { value: 'ANYTIME', label: 'Qualquer momento', habits: [{ id: 'h1', name: 'Leitura' }] },
@@ -220,7 +301,7 @@ describe('mounted critical page flows', () => {
     focuserApi.reading.today.mockResolvedValue({ totalPages: 0, totalMinutes: 0 });
 
     render(<MemoryRouter><ReadingPageView
-      confirm={() => true} user={null} AppLayout={layout} PageHeader={header} ApiState={apiState}
+      user={null} AppLayout={layout} PageHeader={header} ApiState={apiState}
       MetricCard={() => null} formatReadingDuration={() => '10 min'} createFocusStatusSessionId={() => 'session'}
       READING_BOOK_PAGE_SIZE={20} NumberInput={() => <input />} ReadingBookCover={() => null}
     /></MemoryRouter>);
@@ -236,7 +317,7 @@ describe('mounted critical page flows', () => {
     focuserApi.reading.listBooks.mockResolvedValue({ items: [], pagination: { page: 1, totalPages: 1 } });
     focuserApi.reading.today.mockResolvedValue({});
     const reading = render(<ReadingPageView
-      confirm={() => true} user={null} AppLayout={layout} PageHeader={header} ApiState={apiState}
+      user={null} AppLayout={layout} PageHeader={header} ApiState={apiState}
       MetricCard={() => null} formatReadingDuration={() => ''} createFocusStatusSessionId={() => 'session'}
       READING_BOOK_PAGE_SIZE={20} NumberInput={() => <input />} ReadingBookCover={() => null}
     />);

@@ -7,7 +7,7 @@ const modalFiles = [
   '../src/pages/habits/CategoryDrawer.jsx',
   '../src/pages/habits/HabitComponents.jsx',
   '../src/pages/habits/HabitHistoryDrawer.jsx',
-  '../src/pages/reading/ReadingPageView.jsx',
+
 ];
 
 test('every aria-modal component uses the shared focus scope for entry, containment, and restoration', () => {
@@ -16,6 +16,12 @@ test('every aria-modal component uses the shared focus scope for entry, containm
     assert.match(source, /activateModalFocus/, `${file} should install the shared modal focus scope`);
     assert.match(source, /aria-modal="true"/, `${file} should declare modal semantics`);
   }
+  const reading = readFileSync(new URL('../src/pages/reading/ReadingPageView.jsx', import.meta.url), 'utf8');
+  const finish = readFileSync(new URL('../src/pages/reading/ReadingFinishDialog.jsx', import.meta.url), 'utf8');
+  assert.match(reading, /activateModalFocus\(readingFinishDialogRef\.current/);
+  assert.match(reading, /<ReadingFinishDialog\s+dialogRef=\{readingFinishDialogRef\}\s+inputRef=\{readingPagesInputRef\}/);
+  assert.match(finish, /ref=\{dialogRef\}.*role="dialog" aria-modal="true"/);
+  assert.match(finish, /ref=\{inputRef\}/);
 });
 
 test('habit form and reorder dialogs provide a meaningful fallback focus target', () => {

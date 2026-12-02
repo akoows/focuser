@@ -1,0 +1,35 @@
+:root {
+  --ui02-canvas: var(--bg);
+  --ui02-surface: var(--card);
+  --ui02-surface-raised: var(--card-raised);
+  --ui02-border: var(--border);
+  --ui02-border-control: #858585;
+  --ui02-text: var(--text);
+  --ui02-text-muted: var(--muted);
+  --ui02-accent: var(--accent);
+  --ui02-on-accent: var(--on-accent);
+  --ui02-focus-ring: var(--text);
+  --ui02-success: var(--success);
+  --ui02-warning: var(--warning);
+  --ui02-danger: var(--danger);
+  --ui02-space-4: 4px;
+  --ui02-space-8: 8px;
+  --ui02-space-12: 12px;
+  --ui02-space-16: 16px;
+  --ui02-space-20: 20px;
+  --ui02-space-24: 24px;
+  --ui02-space-32: 32px;
+  --ui02-radius-8: 8px;
+  --ui02-radius-12: 12px;
+  --ui02-radius-16: 16px;
+  --ui02-radius-20: 20px;
+  --ui02-radius-pill: 999px;
+  --ui02-layer-content: 0;
+  --ui02-layer-sticky: 10;
+  --ui02-layer-nav: 20;
+  --ui02-layer-popover: 30;
+  --ui02-layer-overlay: 40;
+  --ui02-layer-dialog: 50;
+  --ui02-layer-nested-dialog: 60;
+  --ui02-target: 44px;
+}

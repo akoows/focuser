@@ -321,7 +321,7 @@ export function HabitCard({ habit, completedToday, scheduledToday, isBusy, error
   const runAction = (action) => {
     const returnFocus = actionsButtonRef.current;
     setIsActionsOpen(false);
-    if (action === onHistory || action === onEdit) action(habit, returnFocus);
+    if (action === onHistory || action === onEdit || action === onDelete) action(habit, returnFocus);
     else action(habit);
   };
 
@@ -388,7 +388,7 @@ export function HabitCard({ habit, completedToday, scheduledToday, isBusy, error
           ref={actionsButtonRef}
           type="button"
           className="habit-card-menu-trigger"
-          aria-label={`Abrir ações de ${habit.name}`}
+          data-confirm-item aria-label={`Abrir ações de ${habit.name}`}
           aria-haspopup="dialog"
           aria-expanded={isActionsOpen}
           disabled={isBusy}
@@ -428,4 +428,3 @@ export function HabitCard({ habit, completedToday, scheduledToday, isBusy, error
     </article>
   );
 }
-

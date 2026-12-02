@@ -1,0 +1,95 @@
+.confirm-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ui02-layer-nested-dialog);
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: var(--ui02-space-16);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ui02-text);
+  overscroll-behavior: contain;
+}
+
+.confirm-dialog[open] {
+  display: grid;
+  place-items: safe center;
+}
+
+.confirm-dialog::backdrop { background: rgb(0 0 0 / 68%); }
+
+.confirm-dialog-panel.card {
+  display: grid;
+  gap: var(--ui02-space-16);
+  width: min(100%, 480px);
+  min-width: 0;
+  padding: var(--ui02-space-24);
+  border: 1px solid var(--ui02-border);
+  border-radius: var(--ui02-radius-20);
+  background: var(--ui02-surface);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog-panel h2,
+.confirm-dialog-panel p { margin: 0; }
+.confirm-dialog-panel p { color: var(--ui02-text-muted); white-space: pre-line; }
+.confirm-dialog-panel[data-tone="danger"] h2 { color: var(--ui02-danger); }
+
+.confirm-dialog-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui02-space-8);
+}
+
+.confirm-dialog-actions button {
+  min-width: var(--ui02-target);
+  min-height: var(--ui02-target);
+  padding: var(--ui02-space-8) var(--ui02-space-16);
+  border: 1px solid var(--ui02-border-control);
+  border-radius: var(--ui02-radius-12);
+  background: var(--ui02-surface-raised);
+  color: var(--ui02-text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog-actions button:not(:disabled):hover { box-shadow: inset 0 0 0 2px currentColor; }
+.confirm-dialog-actions button:not(:disabled):active { box-shadow: inset 0 0 0 3px currentColor; }
+
+.confirm-dialog-actions .confirm-dialog-accept {
+  background: var(--ui02-accent);
+  color: var(--ui02-on-accent);
+}
+
+.confirm-dialog-panel[data-tone="danger"] .confirm-dialog-accept:not(:disabled) {
+  background: var(--ui02-danger);
+  color: #111111;
+}
+
+.confirm-dialog-actions button:focus-visible {
+  outline: 2px solid var(--ui02-focus-ring);
+  outline-offset: 2px;
+}
+
+.confirm-dialog-actions button:disabled {
+  border-color: var(--ui02-border-control);
+  background: var(--ui02-surface-raised);
+  color: var(--ui02-text-muted);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+@media (width >= 768px) {
+  .confirm-dialog-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog-actions button { transition: none; }
+}

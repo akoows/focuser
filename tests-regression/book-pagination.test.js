@@ -39,10 +39,10 @@ test('reading and profile interfaces consume pagination metadata and let users l
   assert.match(readingSource, /booksPage < booksPagination\.totalPages/);
   assert.match(readingSource, /setFilter\(value\)/);
   assert.match(readingSource, /booksPagination\.totalPages/);
-  assert.match(profileSource, /focuserApi\.reading\.listBooks\(\{ status: 'all', page: '1', limit: String\(READING_BOOK_PAGE_SIZE\) \}\)/);
+  assert.match(profileSource, /profileSource\.reading\.listBooks\(\{ status: 'all', page: '1', limit: String\(READING_BOOK_PAGE_SIZE\) \}\)/);
   assert.match(profileSource, /booksPagination\.page >= booksPagination\.totalPages/);
   assert.match(profileSource, /status: 'all',[\s\S]*?page: String\(booksPagination\.page \+ 1\)/);
   assert.match(profileSource, /setBooks\(\(current\) => appendUniqueBooks\(current, response\.items\)\)/);
-  assert.match(profileSource, /\}, \[user\?\.id\]\)/);
+  assert.match(profileSource, /\}, \[user\?\.id, profileSource\]\)/);
   assert.match(profileSource, /onLoadMoreBooks=\{loadMoreProfileBooks\}/);
 });

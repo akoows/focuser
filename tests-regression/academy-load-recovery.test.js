@@ -26,7 +26,7 @@ test('corrupt or blocked timer storage falls back without removing the active se
   assert.equal(restored.timer, null);
   assert.match(restored.error, /treino ativo continua disponível/);
   assert.match(componentSource, /if \(values\.activeSession\)\s*\{\s*setActiveSession\(values\.activeSession\.session\)/);
-  assert.match(componentSource, /readWorkoutTimer\(\(\) => window\.localStorage, values\.activeSession\.session\.id\)/);
+  assert.match(componentSource, /readWorkoutTimer\(\(\) => timerStorage \?\? window\.localStorage, values\.activeSession\.session\.id\)/);
   assert.match(componentSource, /setError\(Object\.values\(errors\)\.join\(' '\)\)/);
   assert.match(componentSource, /loadAcademySections\(focuserApi, page\)/);
   assert.equal(workoutSessionStorageKey('active-workout'), 'focuser:gym-rest-timer:active-workout');

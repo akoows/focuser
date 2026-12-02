@@ -23,7 +23,7 @@ test('active Reading feed preserves refresh, appends unique items, and exposes e
   assert.match(reading, /existing\.id === item\.id/);
   assert.match(reading, /feedRequestIdRef\.current/);
   assert.match(reading, /onClick=\{loadReadingFeed\}/);
-  assert.match(reading, /feedPageError \? <p role="alert"/);
+  assert.match(reading, /feedPageError \? <Notice variant="error"/);
   assert.match(reading, /feedPagination\?\.hasMore/);
   assert.match(reading, /setFilter\(value\)/);
 });

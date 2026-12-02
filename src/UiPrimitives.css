@@ -1,0 +1,97 @@
+.pilot-ui .pilot-surface.card {
+  min-inline-size: 0;
+  border-color: var(--ui02-border);
+  border-radius: var(--ui02-radius-16);
+  background: var(--ui02-surface);
+  box-shadow: none;
+}
+
+.pilot-ui .pilot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui02-space-16);
+  min-inline-size: 0;
+}
+
+.pilot-ui .pilot-button,
+.pilot-ui .pilot-icon-button,
+.pilot-ui .pilot-number .number-input-stepper,
+.app-main .pilot-ui .pilot-field,
+.app-main .pilot-ui .pilot-number .number-input-field {
+  box-sizing: border-box;
+  min-width: var(--ui02-target);
+  min-height: var(--ui02-target);
+  border: 1px solid var(--ui02-border-control);
+  border-radius: var(--ui02-radius-12);
+  color: var(--ui02-text);
+  background: var(--ui02-surface);
+  opacity: 1;
+}
+
+.pilot-ui .pilot-icon-button,
+.pilot-ui .pilot-number .number-input-stepper {
+  display: inline-grid;
+  place-items: center;
+  width: var(--ui02-target);
+  height: var(--ui02-target);
+  padding: 0;
+}
+
+.pilot-ui .pilot-button:not(:disabled):hover,
+.pilot-ui .pilot-icon-button:not(:disabled):hover,
+.pilot-ui .pilot-number .number-input-stepper:not(:disabled):hover {
+  border-color: var(--ui02-text);
+  color: var(--ui02-text);
+  background: var(--ui02-surface-raised);
+}
+
+.pilot-ui .pilot-button.button-primary,
+.pilot-ui .pilot-button.active,
+.pilot-ui .pilot-button.selected {
+  border-color: var(--ui02-border-control);
+  background: var(--ui02-accent);
+  color: var(--ui02-on-accent);
+}
+
+.app-main .pilot-ui :is(.pilot-button, .pilot-icon-button, .pilot-field, .pilot-number button, .pilot-number input):disabled {
+  color: var(--ui02-text-muted);
+  background: var(--ui02-surface-raised);
+  border-color: var(--ui02-border-control);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.app-main .pilot-ui :is(.pilot-button, .pilot-icon-button, .pilot-field, .pilot-number button, .pilot-number input):focus-visible {
+  outline: 2px solid var(--ui02-focus-ring);
+  outline-offset: 2px;
+}
+
+.pilot-ui .pilot-field-group {
+  display: grid;
+  gap: var(--ui02-space-8);
+  min-width: 0;
+}
+
+.pilot-ui .pilot-field-help { color: var(--ui02-text-muted); }
+.pilot-ui .pilot-field-error { color: var(--ui02-danger); }
+.app-main .pilot-ui .pilot-field[aria-invalid="true"] { border-color: var(--ui02-danger); }
+
+.pilot-ui .pilot-number {
+  grid-template-columns: 44px minmax(44px, 1fr) 44px;
+  gap: var(--ui02-space-8);
+}
+
+.app-main .pilot-ui .pilot-number .number-input-field {
+  padding-inline: var(--ui02-space-4);
+}
+
+.pilot-ui .page-header .pilot-button {
+  min-height: var(--ui02-target);
+}
+
+.app-main .pilot-ui .pilot-field:focus,
+.app-main .pilot-ui .pilot-number .number-input-field:focus {
+  border-color: var(--ui02-border-control);
+  background: var(--ui02-surface);
+  box-shadow: none;
+}

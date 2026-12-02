@@ -1,9 +1,14 @@
+import { getDeletionFocus, useConfirm } from '../../components/useConfirm';
+import Notice from '../../components/Notice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, BookOpen, Check, Clock3, Expand, Focus, Headphones, MoreHorizontal, Pause, Pencil, Play, Plus, Search, Shrink, Trash2, User, Users, VolumeX, Waves, X } from 'lucide-react';
-import { focuserApi } from '../../services/focuserApi';
+import { focuserApi as defaultFocuserApi } from '../../services/focuserApi';
 import { activateModalFocus } from '../../utils/modalFocus';
 import { appendUniqueBooks, loadBookPages } from './bookPagination';
+import '../../UiPrimitives.css';
+import './ReadingPilot.css';
+import ReadingFinishDialog from './ReadingFinishDialog';
 function ReadingFeedCover({ book }) {
   const coverSource = book.coverUrl || (book.coverId
     ? `https://covers.openlibrary.org/b/id/${book.coverId}-S.jpg`
@@ -23,7 +28,7 @@ function CoverOption({ book, selected, onSelect }) {
   return (
     <button
       type="button"
-      className={`cover-option ${selected ? 'selected' : ''}`}
+      className={`pilot-button cover-option ${selected ? 'selected' : ''}`}
       aria-pressed={selected}
       onClick={onSelect}
     >
@@ -79,7 +84,7 @@ function ReadingSoundPicker({ value, onChange }) {
     <div className="reading-sound-picker" ref={pickerRef}>
       <button
         type="button"
-        className="reading-sound-trigger"
+        className="pilot-button reading-sound-trigger"
         aria-label={`Som ambiente: ${selectedSound.label}`}
         title={`Som ambiente: ${selectedSound.label}`}
         aria-haspopup="dialog"
@@ -92,13 +97,13 @@ function ReadingSoundPicker({ value, onChange }) {
       </button>
       {isOpen ? (
         <div className="reading-sound-popover" role="dialog" aria-label="Escolher som ambiente">
-          <div className="reading-sound-popover-heading"><strong>Escolha um som</strong><button type="button" className="text-button" aria-label="Fechar escolha de som" onClick={() => setIsOpen(false)}><X size={17} /></button></div>
+          <div className="reading-sound-popover-heading"><strong>Escolha um som</strong><button type="button" className="pilot-icon-button" aria-label="Fechar escolha de som" onClick={() => setIsOpen(false)}><X size={17} /></button></div>
           <div className="reading-sound-options">
             {READING_SOUNDS.map(({ value: sound, label, detail, icon: SoundIcon }) => (
               <button
                 key={sound}
                 type="button"
-                className={`reading-sound-option ${value === sound ? 'selected' : ''}`}
+                className={`pilot-button reading-sound-option ${value === sound ? 'selected' : ''}`}
                 aria-pressed={value === sound}
                 onClick={() => { onChange(sound); setIsOpen(false); }}
               >
@@ -114,7 +119,8 @@ function ReadingSoundPicker({ value, onChange }) {
   );
 }
 
-export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, ApiState, MetricCard, formatReadingDuration, createFocusStatusSessionId, READING_BOOK_PAGE_SIZE, NumberInput, ReadingBookCover }) {
+export default function ReadingPageView({ user, AppLayout, PageHeader, MetricCard, formatReadingDuration, createFocusStatusSessionId, READING_BOOK_PAGE_SIZE, NumberInput, ReadingBookCover, focuserApi = defaultFocuserApi }) {
+  const confirm = useConfirm();
   const [books, setBooks] = useState([]);
   const [booksPagination, setBooksPagination] = useState(null);
   const [booksPage, setBooksPage] = useState(1);
@@ -167,7 +173,7 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
     } finally {
       if (requestId === feedRequestIdRef.current) setIsFeedLoading(false);
     }
-  }, []);
+  }, [focuserApi.reading]);
 
   const loadMoreFeed = async () => {
     if (isLoadingMoreFeed || !feedPagination?.hasMore) return;
@@ -212,7 +218,7 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
     } finally {
       if (requestId === booksRequestIdRef.current) setIsLoading(false);
     }
-  }, [filter, READING_BOOK_PAGE_SIZE]);
+  }, [filter, READING_BOOK_PAGE_SIZE, focuserApi.reading]);
 
   const loadMoreBooks = async () => {
     if (isLoadingMoreBooks || !booksPagination || booksPage >= booksPagination.totalPages) return;
@@ -277,7 +283,7 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
       active = false;
       if (booksRequestIdRef.current === requestId) booksRequestIdRef.current += 1;
     };
-  }, [filter, READING_BOOK_PAGE_SIZE]);
+  }, [filter, READING_BOOK_PAGE_SIZE, focuserApi.reading]);
 
   useEffect(() => {
     if (readingSession?.stage !== 'active' || !readingSession.startedAt) return undefined;
@@ -327,7 +333,7 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
     updateFocusStatus();
     const interval = window.setInterval(updateFocusStatus, 30000);
     return () => window.clearInterval(interval);
-  }, [readingFocusBookId, readingFocusSessionId, isReadingFocusActive]);
+  }, [readingFocusBookId, readingFocusSessionId, isReadingFocusActive, focuserApi.reading]);
 
   useEffect(() => {
     if (readingSession?.stage !== 'active' || !readingSession.startedAt) return undefined;
@@ -659,11 +665,12 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
     }
   };
 
-  const removeBook = async (book) => {
-    if (!await confirm({
-      title: 'Excluir livro?',
-      message: `Excluir "${book.title}" e seu histórico de leitura? Esta ação não pode ser desfeita.`,
-    })) return;
+  const removeBook = async (book) => confirm({
+    title: 'Excluir livro?',
+    returnFocusFallback: getDeletionFocus(),
+    message: `Excluir "${book.title}" e seu histórico de leitura? Esta ação não pode ser desfeita.`,
+    tone: 'danger',
+  }, async () => {
     setBusyId(book.id);
     setError('');
     try {
@@ -674,15 +681,15 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
     } finally {
       setBusyId('');
     }
-  };
+  });
 
   return (
     <AppLayout>
-      <section className="reading-library">
+      <section className="reading-library pilot-ui" data-confirm-section>
         <PageHeader
           title="Leituras"
           subtitle="acompanhe os livros e registre seu ritmo diário."
-          action={<button type="button" className="button button-primary" onClick={() => openBookForm()}><Plus size={17} /> Adicionar livro</button>}
+          action={<button type="button" className="pilot-button button button-primary" onClick={() => openBookForm()}><Plus size={17} /> Adicionar livro</button>}
         />
       <section className="metrics-grid reading-metrics" aria-label="Resumo de leitura de hoje">
         <MetricCard label="Páginas hoje" value={today?.totalPages ?? '—'} hint="Lidas hoje" icon={BookOpen} />
@@ -701,20 +708,13 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
           </div>
           <div className="reading-feed-heading-actions">
             {!isFeedLoading && !feedError && readingFeed.length ? <span className="reading-feed-count">{readingFeed.length} recentes</span> : null}
-            <button type="button" className="button button-secondary reading-feed-refresh" onClick={loadReadingFeed} disabled={isFeedLoading}>
+            <button type="button" className="pilot-button button button-secondary reading-feed-refresh" onClick={loadReadingFeed} disabled={isFeedLoading}>
               <Activity size={15} aria-hidden="true" />{isFeedLoading ? 'Atualizando…' : 'Atualizar'}
             </button>
           </div>
         </div>
         {feedError ? (
-          <div className="reading-feed-state reading-feed-error" role="alert">
-            <span className="reading-feed-state-icon"><Activity size={19} aria-hidden="true" /></span>
-            <div>
-              <strong>O feed não carregou</strong>
-              <p>{feedError}</p>
-            </div>
-            <button type="button" className="button button-secondary" onClick={loadReadingFeed} disabled={isFeedLoading}>Tentar novamente</button>
-          </div>
+          <Notice variant="error" title="O feed não carregou" action={<button type="button" className="pilot-button button button-secondary" onClick={loadReadingFeed} disabled={isFeedLoading}>Tentar novamente</button>}>{feedError}</Notice>
         ) : isFeedLoading ? (
           <div className="reading-feed-skeleton-list" role="status" aria-label="Carregando leituras recentes">
             {[0, 1, 2].map((item) => (
@@ -770,59 +770,51 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
             ))}
           </ol>
         ) : (
-          <div className="reading-feed-state reading-feed-empty">
-            <span className="reading-feed-state-icon"><BookOpen size={22} aria-hidden="true" /></span>
-            <div>
-              <strong>Seu círculo ainda está em silêncio</strong>
-              <p>Quando você ou seus amigos registrarem uma leitura, ela aparecerá aqui.</p>
-            </div>
-            <Link className="button button-secondary" to="/app/amigos"><Users size={16} aria-hidden="true" />Ver amigos</Link>
-          </div>
+          <Notice announce={null} title="Seu círculo ainda está em silêncio" action={<Link className="pilot-button button button-secondary" to="/app/amigos"><Users size={16} aria-hidden="true" />Ver amigos</Link>}>Quando você ou seus amigos registrarem uma leitura, ela aparecerá aqui.</Notice>
         )}
-        {feedPageError ? <p role="alert" className="error-text">{feedPageError}</p> : null}
-        {feedPagination?.hasMore ? <button type="button" className="button button-secondary" disabled={isLoadingMoreFeed} onClick={loadMoreFeed}>
+        {feedPageError ? <Notice variant="error">{feedPageError}</Notice> : null}
+        {feedPagination?.hasMore ? <button type="button" className="pilot-button button button-secondary" disabled={isLoadingMoreFeed} onClick={loadMoreFeed}>
           {isLoadingMoreFeed ? 'Carregando…' : 'Carregar mais leituras'}
         </button> : null}
       </section>
       <div className="filter-row" role="group" aria-label="Filtrar livros">
         {[['active', 'Lendo'], ['archived', 'Finalizados/arquivados'], ['all', 'Todos']].map(([value, label]) => (
-          <button key={value} type="button" className={`filter-chip ${filter === value ? 'active' : ''}`} onClick={() => { setIsLoading(true); setError(''); setFilter(value); }}>{label}</button>
+          <button key={value} type="button" className={`pilot-button filter-chip ${filter === value ? 'active' : ''}`} onClick={() => { setIsLoading(true); setError(''); setFilter(value); }}>{label}</button>
         ))}
       </div>
-      {error && !showBookForm && !sessionSetup && !readingSession ? <div className="card state-card error-state" role="alert">{error}</div> : null}
       {sessionSetup || readingSession ? (
-        <section className={`reading-session card ${readingSession?.stage === 'active' ? 'reading-session-focus' : ''} ${readingSession?.stage === 'active' && !readingSession.startedAt ? 'reading-session-paused' : ''}`} ref={sessionPanelRef} tabIndex="-1" aria-label="Sessão de leitura">
+        <section className={`reading-session card pilot-surface ${readingSession?.stage === 'active' ? 'reading-session-focus' : ''} ${readingSession?.stage === 'active' && !readingSession.startedAt ? 'reading-session-paused' : ''}`} ref={sessionPanelRef} tabIndex="-1" aria-label="Sessão de leitura">
           {sessionSetup ? (
             <form onSubmit={startReadingSession}>
               <div className="reading-session-header">
                 <div><p className="eyebrow">Sessão de leitura</p><h2>{sessionSetup.book.title}</h2><p>{sessionSetup.book.author || 'Escolha um tempo e comece a ler no seu ritmo.'}</p></div>
-                <button type="button" className="text-button" aria-label="Fechar configuração" onClick={closeSessionSetup}><X size={20} /></button>
+                <button type="button" className="pilot-icon-button" aria-label="Fechar configuração" onClick={closeSessionSetup}><X size={20} /></button>
               </div>
               <div className="reading-session-options">
                 <fieldset className="session-choice">
                   <legend>Quanto tempo você quer ler?</legend>
                   <div className="session-choice-buttons">
-                    <button type="button" className={`filter-chip ${sessionSetup.mode === 'timed' ? 'active' : ''}`} aria-pressed={sessionSetup.mode === 'timed'} onClick={() => setSessionSetup({ ...sessionSetup, mode: 'timed' })}>Definir tempo</button>
-                    <button type="button" className={`filter-chip ${sessionSetup.mode === 'free' ? 'active' : ''}`} aria-pressed={sessionSetup.mode === 'free'} onClick={() => setSessionSetup({ ...sessionSetup, mode: 'free' })}>Leitura livre</button>
+                    <button type="button" className={`pilot-button filter-chip ${sessionSetup.mode === 'timed' ? 'active' : ''}`} aria-pressed={sessionSetup.mode === 'timed'} onClick={() => setSessionSetup({ ...sessionSetup, mode: 'timed' })}>Definir tempo</button>
+                    <button type="button" className={`pilot-button filter-chip ${sessionSetup.mode === 'free' ? 'active' : ''}`} aria-pressed={sessionSetup.mode === 'free'} onClick={() => setSessionSetup({ ...sessionSetup, mode: 'free' })}>Leitura livre</button>
                   </div>
                 </fieldset>
                 {sessionSetup.mode === 'timed' ? (
                   <div className="session-duration">
                     <div className="session-choice-buttons" role="group" aria-label="Tempos sugeridos">
-                      {[15, 25, 45].map((minutes) => <button key={minutes} type="button" className={`filter-chip ${Number(sessionSetup.minutes) === minutes ? 'active' : ''}`} aria-pressed={Number(sessionSetup.minutes) === minutes} onClick={() => setSessionSetup({ ...sessionSetup, minutes: String(minutes) })}>{minutes} min</button>)}
+                      {[15, 25, 45].map((minutes) => <button key={minutes} type="button" className={`pilot-button filter-chip ${Number(sessionSetup.minutes) === minutes ? 'active' : ''}`} aria-pressed={Number(sessionSetup.minutes) === minutes} onClick={() => setSessionSetup({ ...sessionSetup, minutes: String(minutes) })}>{minutes} min</button>)}
                     </div>
-                    <label><span>Ou escolha os minutos (1 a 1440)</span><NumberInput aria-label="minutos da sessão" required min="1" max="1440" step="1" value={sessionSetup.minutes} onValueChange={(value) => setSessionSetup({ ...sessionSetup, minutes: value })} /></label>
+                    <label className="pilot-field-group"><span>Ou escolha os minutos (1 a 1440)</span><NumberInput className="pilot-number" aria-label="minutos da sessão" required min="1" max="1440" step="1" value={sessionSetup.minutes} onValueChange={(value) => setSessionSetup({ ...sessionSetup, minutes: value })} /></label>
                   </div>
-                ) : <p className="muted-state">Leia sem contagem regressiva; encerre quando quiser.</p>}
+                ) : <Notice announce={null}>Leia sem contagem regressiva; encerre quando quiser.</Notice>}
               </div>
-              <p className="session-device-note">O modo foco abre em tela cheia e tenta manter a tela ligada. Por segurança, sites não podem ativar o “Não Perturbe” automaticamente; ative-o manualmente pelos ajustes rápidos do Android ou pela Central de Controle do iPhone.</p>
-              <div className="inline-row"><button type="button" className="button button-secondary" onClick={closeSessionSetup}>Cancelar</button><button type="submit" className="button button-primary"><Focus size={17} /> Começar leitura</button></div>
+              <Notice announce={null}>O modo foco abre em tela cheia e tenta manter a tela ligada. Por segurança, sites não podem ativar o “Não Perturbe” automaticamente; ative-o manualmente pelos ajustes rápidos do Android ou pela Central de Controle do iPhone.</Notice>
+              <div className="inline-row"><button type="button" className="pilot-button button button-secondary" onClick={closeSessionSetup}>Cancelar</button><button type="submit" className="pilot-button button button-primary"><Focus size={17} /> Começar leitura</button></div>
             </form>
           ) : readingSession.stage === 'active' ? (
             <form onSubmit={saveReadingLog}>
               <div className="focus-topbar">
                 <span className="focus-status">{readingSession.startedAt ? 'LEITURA EM FOCO' : 'LEITURA PAUSADA'}</span>
-                <button type="button" className="focus-fullscreen-button" onClick={toggleFullscreen} aria-label={isFullscreen ? 'Sair da tela cheia' : 'Ativar tela cheia'} title={isFullscreen ? 'Sair da tela cheia' : 'Ativar tela cheia'}>{isFullscreen ? <Shrink size={18} /> : <Expand size={18} />}</button>
+                <button type="button" className="pilot-icon-button focus-fullscreen-button" onClick={toggleFullscreen} aria-label={isFullscreen ? 'Sair da tela cheia' : 'Ativar tela cheia'} title={isFullscreen ? 'Sair da tela cheia' : 'Ativar tela cheia'}>{isFullscreen ? <Shrink size={18} /> : <Expand size={18} />}</button>
               </div>
               <div className="focus-book">
                 <h2>{readingSession.book.title}</h2>
@@ -834,51 +826,50 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
               </div>
               <div className="focus-controls-row">
                 {readingSession.timerExpired
-                  ? <p className="focus-time-finished" role="status">Seu tempo acabou. Informe as páginas para finalizar.</p>
+                  ? <Notice variant="warning">Seu tempo acabou. Informe as páginas para finalizar.</Notice>
                   : !readingSession.startedAt
-                  ? <button type="button" className="button button-primary" onClick={resumeReadingSession}><Play size={17} /> Continuar</button>
-                  : <button type="button" className="button button-primary" onClick={pauseReadingSession}><Pause size={17} /> Pausar</button>}
+                  ? <button type="button" className="pilot-button button button-primary" onClick={resumeReadingSession}><Play size={17} /> Continuar</button>
+                  : <button type="button" className="pilot-button button button-primary" onClick={pauseReadingSession}><Pause size={17} /> Pausar</button>}
                 <ReadingSoundPicker value={readingSession.sound} onChange={changeReadingSound} />
-                <button type="button" className="focus-finish-button" onClick={finishReadingSession}><Check size={17} strokeWidth={2} /> Finalizar sessão</button>
+                <button type="button" className="pilot-button focus-finish-button" onClick={finishReadingSession}><Check size={17} strokeWidth={2} /> Finalizar sessão</button>
               </div>
-              {focusNotice ? <p className="session-notice" role="status">{focusNotice}</p> : null}
+              {focusNotice ? <Notice variant="warning">{focusNotice}</Notice> : null}
             </form>
           ) : (
             isFinishingSession ? (
-              <div className="session-finish-backdrop">
-                <form ref={readingFinishDialogRef} className="session-finish-dialog" role="dialog" aria-modal="true" aria-labelledby="session-finish-title" onSubmit={saveReadingLog}>
-                  <div className="session-finish-icon"><BookOpen size={22} /></div>
-                  <p className="eyebrow">SESSÃO CONCLUÍDA · {formatReadingTime(readingSession.elapsedSeconds)}</p>
-                  <h2 id="session-finish-title">Quantas páginas você leu?</h2>
-                  <p className="session-finish-book">{readingSession.book.title}</p>
-                  <label className="session-pages"><span>Páginas lidas</span><NumberInput ref={readingPagesInputRef} aria-label="páginas lidas" required min="1" max={Math.min(10000, readingSession.book.totalPages - readingSession.book.currentPage)} step="1" value={sessionForm.pagesRead} onValueChange={updateSessionPages} placeholder="Ex.: 12" /></label>
-                  {error ? <p className="error-text" role="alert">{error}</p> : null}
-                  <div className="session-finish-actions">
-                    <button type="button" className="button button-secondary" onClick={resumeSessionAfterFinish}>Voltar à leitura</button>
-                    <button type="submit" className="button button-primary" disabled={Boolean(busyId) || !sessionForm.pagesRead}>{busyId ? 'Salvando…' : 'Salvar leitura'}</button>
-                  </div>
-                </form>
-              </div>
+              <ReadingFinishDialog
+                dialogRef={readingFinishDialogRef}
+                inputRef={readingPagesInputRef}
+                NumberInput={NumberInput}
+                duration={formatReadingTime(readingSession.elapsedSeconds)}
+                book={readingSession.book}
+                pages={sessionForm.pagesRead}
+                onChange={updateSessionPages}
+                busy={Boolean(busyId)}
+                error={error}
+                onBack={resumeSessionAfterFinish}
+                onSubmit={saveReadingLog}
+              />
             ) : null
           )}
         </section>
       ) : null}
       {showBookForm ? (
-        <form className="goal-form card" onSubmit={saveBook}>
+        <form className="goal-form card pilot-surface" onSubmit={saveBook}>
           <h3>{editingBook ? 'Editar livro' : 'Adicionar livro'}</h3>
           <div className="goal-form-grid">
-            <label><span>Livro</span><input required maxLength={160} value={bookForm.title} onChange={(event) => { setBookForm({ ...bookForm, title: event.target.value, isbn: '', coverId: null, coverUrl: null }); setCoverOptions([]); setCoverSources(null); }} placeholder="Título do livro" /></label>
-            <label><span>Autor(a)</span><input maxLength={120} value={bookForm.author} onChange={(event) => { setBookForm({ ...bookForm, author: event.target.value, isbn: '', coverId: null, coverUrl: null }); setCoverOptions([]); setCoverSources(null); }} placeholder="Nome do autor" /></label>
-            <label className="isbn-field"><span>ISBN da edição selecionada</span><div className="isbn-input-row"><input maxLength={20} value={bookForm.isbn} onChange={(event) => setBookForm({ ...bookForm, isbn: event.target.value, coverId: null, coverUrl: null })} placeholder="Escolha uma capa ou informe o ISBN" /><button type="button" className="button button-secondary isbn-lookup-button" onClick={lookupIsbn} disabled={!bookForm.title.trim() || isLookingUpIsbn}>{isLookingUpIsbn ? 'Buscando…' : <><Search size={16} /> Buscar capas</>}</button></div></label>
-            <label><span>Total de páginas</span><NumberInput aria-label="total de páginas" required min="1" max="100000" step="1" value={bookForm.totalPages} onValueChange={(value) => setBookForm({ ...bookForm, totalPages: value })} /></label>
-            <label><span>Página atual</span><NumberInput aria-label="página atual" required min="0" max={bookForm.totalPages || 100000} step="1" value={bookForm.currentPage} onValueChange={(value) => setBookForm({ ...bookForm, currentPage: value })} /></label>
+            <label className="pilot-field-group"><span>Livro</span><input className="pilot-field" required maxLength={160} value={bookForm.title} onChange={(event) => { setBookForm({ ...bookForm, title: event.target.value, isbn: '', coverId: null, coverUrl: null }); setCoverOptions([]); setCoverSources(null); }} placeholder="Título do livro" /></label>
+            <label className="pilot-field-group"><span>Autor(a)</span><input className="pilot-field" maxLength={120} value={bookForm.author} onChange={(event) => { setBookForm({ ...bookForm, author: event.target.value, isbn: '', coverId: null, coverUrl: null }); setCoverOptions([]); setCoverSources(null); }} placeholder="Nome do autor" /></label>
+            <label className="isbn-field pilot-field-group"><span>ISBN da edição selecionada</span><div className="isbn-input-row"><input className="pilot-field" maxLength={20} value={bookForm.isbn} onChange={(event) => setBookForm({ ...bookForm, isbn: event.target.value, coverId: null, coverUrl: null })} placeholder="Escolha uma capa ou informe o ISBN" /><button type="button" className="pilot-button button button-secondary isbn-lookup-button" onClick={lookupIsbn} disabled={!bookForm.title.trim() || isLookingUpIsbn}>{isLookingUpIsbn ? 'Buscando…' : <><Search size={16} /> Buscar capas</>}</button></div></label>
+            <label className="pilot-field-group"><span>Total de páginas</span><NumberInput className="pilot-number" aria-label="total de páginas" required min="1" max="100000" step="1" value={bookForm.totalPages} onValueChange={(value) => setBookForm({ ...bookForm, totalPages: value })} /></label>
+            <label className="pilot-field-group"><span>Página atual</span><NumberInput className="pilot-number" aria-label="página atual" required min="0" max={bookForm.totalPages || 100000} step="1" value={bookForm.currentPage} onValueChange={(value) => setBookForm({ ...bookForm, currentPage: value })} /></label>
           </div>
-          <p className="muted-state">Busque as edições disponíveis e escolha a capa. O Groq sugere uma correspondência quando possível.</p>
+          <Notice announce={null}>Busque as edições disponíveis e escolha a capa. O Groq sugere uma correspondência quando possível.</Notice>
           {coverOptions.length ? (
             <section className="cover-picker" aria-label="Escolha uma capa">
               <h4>Capas encontradas · {coverOptions.length}</h4>
               {coverSources && !coverSources.googleBooks ? (
-                <p className="muted-state" role="status">Google Books está indisponível no momento; exibindo resultados do Open Library. Configure uma chave própria em <code>GOOGLE_BOOKS_API_KEY</code> para usar sua quota.</p>
+                <Notice variant="warning">Google Books está indisponível no momento; exibindo resultados do Open Library. Configure uma chave própria em <code>GOOGLE_BOOKS_API_KEY</code> para usar sua quota.</Notice>
               ) : null}
               <div className="cover-options-grid">
                 {coverOptions.map((edition, index) => (
@@ -892,49 +883,52 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
               </div>
             </section>
           ) : null}
-          {error ? <p className="error-text" role="alert">{error}</p> : null}
+          {error ? <Notice variant="error">{error}</Notice> : null}
           <div className="inline-row">
-            <button type="button" className="button button-secondary" onClick={() => setShowBookForm(false)}>Cancelar</button>
-            <button type="submit" className="button button-primary" disabled={Boolean(busyId)}>{busyId ? 'Salvando…' : 'Salvar livro'}</button>
+            <button type="button" className="pilot-button button button-secondary" onClick={() => setShowBookForm(false)}>Cancelar</button>
+            <button type="submit" className="pilot-button button button-primary" disabled={Boolean(busyId)}>{busyId ? 'Salvando…' : 'Salvar livro'}</button>
           </div>
         </form>
       ) : null}
-      <ApiState loading={isLoading} error={error && !showBookForm && !sessionSetup && !readingSession ? error : ''} empty={books.length === 0 ? 'Nenhum livro nesta lista. Adicione o livro que está lendo.' : null}>
-        <div className="reading-book-grid">
+      {error && !showBookForm && !sessionSetup && !readingSession ? <Notice variant="error">{error}</Notice>
+        : isLoading ? <Notice>Carregando dados…</Notice>
+        : books.length === 0 ? <Notice announce={null}>Nenhum livro nesta lista. Adicione o livro que está lendo.</Notice>
+        : <>
+        <div className="reading-book-grid pilot-grid reading-pilot-grid" data-confirm-list>
           {books.map((book) => {
             const progress = Math.min(100, (book.currentPage / book.totalPages) * 100);
             return (
-              <article className="reading-book-card card" key={book.id}>
+              <article className="reading-book-card card pilot-surface" key={book.id}>
                 <ReadingBookCover key={`${book.id}-${book.coverId || book.isbn || 'none'}`} book={book} />
                 <div className="reading-book-content">
                   <div className="reading-book-heading"><div><h3>{book.title}</h3><small>{book.author || 'Autor não informado'}</small></div><span className="status-pill">{book.isActive ? 'Lendo' : 'Arquivado'}</span></div>
                   <p className="reading-pages">{book.currentPage} / {book.totalPages} páginas</p>
                   <div className="progress-bar" role="progressbar" aria-label={`Leitura de ${book.title}`} aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${progress}%` }} /></div>
                   <div className="goal-actions">
-                    <button type="button" className="button button-secondary" disabled={!book.isActive || book.currentPage >= book.totalPages || busyId === book.id} onClick={() => { setSessionSetup({ book, mode: 'timed', minutes: '25', sound: 'none' }); setSessionForm({ pagesRead: '' }); setError(''); setFocusNotice(''); }}>Começar leitura</button>
-                    <button type="button" className="text-button" disabled={busyId === book.id} aria-label={`Editar ${book.title}`} onClick={() => openBookForm(book)}><Pencil size={16} /></button>
-                    <button type="button" className="text-button" disabled={busyId === book.id} aria-label={book.isActive ? `Arquivar ${book.title}` : `Reativar ${book.title}`} onClick={() => toggleArchive(book)}>{book.isActive ? <MoreHorizontal size={16} /> : <Check size={16} />}</button>
-                    <button type="button" className="text-button" disabled={busyId === book.id} aria-label={`Excluir ${book.title}`} onClick={() => removeBook(book)}><Trash2 size={16} /></button>
+                    <button type="button" className="pilot-button button button-secondary" disabled={!book.isActive || book.currentPage >= book.totalPages || busyId === book.id} onClick={() => { setSessionSetup({ book, mode: 'timed', minutes: '25', sound: 'none' }); setSessionForm({ pagesRead: '' }); setError(''); setFocusNotice(''); }}>Começar leitura</button>
+                    <button type="button" className="pilot-icon-button" disabled={busyId === book.id} aria-label={`Editar ${book.title}`} onClick={() => openBookForm(book)}><Pencil size={16} /></button>
+                    <button type="button" className="pilot-icon-button" disabled={busyId === book.id} aria-label={book.isActive ? `Arquivar ${book.title}` : `Reativar ${book.title}`} onClick={() => toggleArchive(book)}>{book.isActive ? <MoreHorizontal size={16} /> : <Check size={16} />}</button>
+                    <button type="button" className="pilot-icon-button" disabled={busyId === book.id} data-confirm-item aria-label={`Excluir ${book.title}`} onClick={() => removeBook(book)}><Trash2 size={16} /></button>
                   </div>
                 </div>
               </article>
             );
           })}
         </div>
-        {booksPageError ? <p className="error-text" role="alert">Não foi possível carregar mais livros: {booksPageError}</p> : null}
+        {booksPageError ? <Notice variant="error">Não foi possível carregar mais livros: {booksPageError}</Notice> : null}
         {booksPagination && books.length > 0 ? (
           <div className="reading-book-pagination">
             <span className="muted-state">Mostrando {books.length} de {booksPagination.total} livros</span>
             {booksPage < booksPagination.totalPages
-              ? <button type="button" className="button button-secondary" onClick={loadMoreBooks} disabled={isLoadingMoreBooks}>
+              ? <button type="button" className="pilot-button button button-secondary" onClick={loadMoreBooks} disabled={isLoadingMoreBooks}>
                 {isLoadingMoreBooks ? 'Carregando…' : 'Carregar mais livros'}
               </button>
-              : <span className="muted-state">Todos os livros carregados</span>}
+              : <Notice announce={null}>Todos os livros carregados</Notice>}
           </div>
         ) : null}
-      </ApiState>
+      </>}
       {today?.items?.length ? (
-        <section className="card today-list">
+        <section className="card today-list pilot-surface">
           <div className="section-heading"><h3>Leituras de hoje</h3><span className="metric-label">{today.date}</span></div>
           {today.items.map((log) => (
             <div className="today-habit" key={log.id}>
@@ -949,3 +943,4 @@ export default function ReadingPageView({ confirm, user, AppLayout, PageHeader, 
   );
 }
 
+export { CoverOption, ReadingFeedCover, ReadingSoundPicker };
