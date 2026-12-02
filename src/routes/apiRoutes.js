@@ -254,20 +254,21 @@ async function findOwnedHabit(userId, habitId) {
     return habit;
 }
 
-async function loadUserProgress(user, from, to, habitId) {
+async function loadUserProgress(user, from, to) {
     const keys = dateRange(from, to, MAX_RANGE_DAYS);
     const habits = await prisma.habit.findMany({
-        where: { userId: user.id, isActive: true, ...(habitId ? { id: habitId } : {}) },
+        where: { userId: user.id, isActive: true },
     });
-    const checkIns = await prisma.checkIn.findMany({
+    const streakFrom = addDateKeyDays(to, -364);
+    const checkIns = habits.length ? await prisma.checkIn.findMany({
         where: {
             userId: user.id,
-            dateKey: { gte: from, lte: to },
-            ...(habitId ? { habitId } : {}),
+            dateKey: { gte: from < streakFrom ? from : streakFrom, lte: to },
+            habitId: { in: habits.map((habit) => habit.id) },
         },
-    });
-    const checkInCounts = getCheckInCounts(checkIns);
-    const checkInSet = getCompletedCheckInSet(habits, checkInCounts);
+        select: { habitId: true, dateKey: true, occurrence: true },
+    }) : [];
+    const checkInSet = getCompletedCheckInSet(habits, checkIns);
     const series = keys.map((date) => {
         const scheduledHabits = habits.filter((habit) => isHabitScheduled(habit, date));
         const completed = scheduledHabits.filter(
@@ -282,14 +283,9 @@ async function loadUserProgress(user, from, to, habitId) {
     });
     const scheduled = series.reduce((total, day) => total + day.scheduled, 0);
     const completed = series.reduce((total, day) => total + day.completed, 0);
-    const streakCheckIns = await prisma.checkIn.findMany({
-            where: { userId: user.id, dateKey: { gte: addDateKeyDays(to, -364), lte: to } },
-            select: { habitId: true, dateKey: true, occurrence: true },
-        });
-    const streakCheckInSet = getCompletedCheckInSet(habits, streakCheckIns);
-    const streaks = getStreakStats(habits, streakCheckInSet, to);
+    const streaks = getStreakStats(habits, checkInSet, to);
 
-    return { keys, habits, checkIns, checkInSet, streakCheckInSet, series, scheduled, completed, streaks };
+    return { habits, checkInSet, series, scheduled, completed, streaks };
 }
 
 router.get("/health", asyncHandler(async (_req, res) => {
@@ -1249,7 +1245,7 @@ router.get("/progress", requireAuth, asyncHandler(async (req, res) => {
             habit,
             data.series,
             data.checkInSet,
-            data.streakCheckInSet,
+            data.checkInSet,
             period.to
         ),
     }));

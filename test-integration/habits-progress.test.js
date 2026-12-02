@@ -303,6 +303,12 @@ test("dashboard streak uses the 365-day check-in window while the summary remain
         assert.equal(response.body.data.progress.currentStreak, 30);
         assert.equal(response.body.data.progress.last7Days.scheduled, 7);
         assert.equal(response.body.data.progress.last7Days.completed, 7);
+
+        const progress = await request(app).get("/api/progress?period=week").set("Cookie", cookie);
+        assert.equal(progress.status, 200);
+        assert.equal(progress.body.data.totals.completed, 7);
+        assert.equal(progress.body.data.streaks.currentStreak, 30);
+        assert.equal(progress.body.data.habits[0].currentStreak, 30);
     } finally {
         await prisma.checkIn.deleteMany({ where: { userId: user.id } });
         await prisma.habit.deleteMany({ where: { userId: user.id } });

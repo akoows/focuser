@@ -13,7 +13,7 @@ import {
     parsePagination,
 } from "../validators/index.js";
 import { asyncHandler, HttpError, sendSuccess } from "../utils/apiResponse.js";
-import { addDateKeyDays, dateKeyInTimezone, isDateKey } from "../utils/date.js";
+import { addDateKeyDays, dateKeyInTimezone, dateKeyStartInTimezone, isDateKey } from "../utils/date.js";
 import { calculateWorkoutStats } from "../services/workoutStatsService.js";
 import { buildWorkoutCalendarQuery } from "../services/workoutCalendarService.js";
 import { buildWorkoutEndUpdate } from "../services/workoutSessionStateService.js";
@@ -481,7 +481,10 @@ router.get("/gym/stats", requireAuth, asyncHandler(async (req, res) => {
         where: {
             userId: req.user.id,
             status: "COMPLETED",
-            completedAt: { gte: new Date(now.getTime() - STATS_DAYS * 24 * 60 * 60 * 1000) },
+            completedAt: {
+                gte: dateKeyStartInTimezone(fromDateKey, req.user.timezone),
+                lt: dateKeyStartInTimezone(addDateKeyDays(todayKey, 1), req.user.timezone),
+            },
         },
         orderBy: { completedAt: "desc" },
         take: MAX_STATS_SESSIONS,
