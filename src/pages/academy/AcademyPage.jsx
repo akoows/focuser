@@ -1,7 +1,7 @@
-import { getDeletionFocus, useConfirm } from '../components/useConfirm';
-import Notice from '../components/Notice';
+import { getDeletionFocus, useConfirm } from '../../components/useConfirm';
+import Notice from '../../components/Notice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { transitionUI } from '../utils/transitionUI';
+import { transitionUI } from '../../utils/transitionUI';
 import {
   Activity,
   ArrowDown,
@@ -28,13 +28,13 @@ import {
   Weight,
   X,
 } from 'lucide-react';
-import NumberInput from '../components/NumberInput';
-import { focuserApi as defaultFocuserApi } from '../services/focuserApi';
-import { loadAcademySections, readWorkoutTimer, workoutSessionStorageKey } from './academy/academyDataLoader';
-import { createCalendarDayLoader } from './academy/calendarDayLoader';
+import NumberInput from '../../components/NumberInput';
+import { focuserApi as defaultFocuserApi } from '../../services/focuserApi';
+import { loadAcademySections, readWorkoutTimer, workoutSessionStorageKey } from './academyDataLoader';
+import { createCalendarDayLoader } from './calendarDayLoader';
 import './AcademyPage.css';
-import '../UiPrimitives.css';
-import './AcademyPilot.css';
+import '../../UiPrimitives.css';
+import '../AcademyPilot.css';
 
 const EMPTY_EXERCISE = { name: '', plannedSets: 3, repTarget: '8-12', restSeconds: 90 };
 const ACADEMY_TODAY = new Date();

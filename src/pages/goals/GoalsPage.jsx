@@ -1,8 +1,8 @@
-import { getDeletionFocus, useConfirm } from '../components/useConfirm';
+import { getDeletionFocus, useConfirm } from '../../components/useConfirm';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, MoreHorizontal, Pencil, Plus, Target, Trash2 } from 'lucide-react';
-import { focuserApi as defaultFocuserApi } from '../services/focuserApi';
-import { recoverGoalConflict } from './goals/goalConflictRecovery';
+import { focuserApi as defaultFocuserApi } from '../../services/focuserApi';
+import { recoverGoalConflict } from './goalConflictRecovery';
 
 export default function GoalsPage({ AppLayout, PageHeader, ApiState, focuserApi = defaultFocuserApi }) {
   const confirm = useConfirm();
